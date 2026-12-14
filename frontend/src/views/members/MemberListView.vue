@@ -133,8 +133,8 @@ watch([statusFilter, page], () => loadMembers())
 
 // ─── Sort ─────────────────────────────────────────────────────────────────────
 
-function handleSort(key: string, dir: 'asc' | 'desc' | null) {
-  sortBy.value = key
+function handleSort(key: string | null, dir: 'asc' | 'desc' | null) {
+  sortBy.value = key ?? 'MbrRegistrationDate'
   sortDir.value = dir === 'asc' ? 'ASC' : 'DESC'
   page.value = 1
   loadMembers()

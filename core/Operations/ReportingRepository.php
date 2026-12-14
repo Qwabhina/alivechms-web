@@ -53,7 +53,7 @@ class ReportingRepository
 
     public function getUpcomingEventsCount(int $branchId): int
     {
-        $res = $this->orm->runQuery("SELECT COUNT(*) AS total FROM church_event WHERE BranchID = :b1 AND EventDateTime >= NOW()", [':b1' => $branchId]);
+        $res = $this->orm->runQuery("SELECT COUNT(*) AS total FROM church_event WHERE Deleted = 0 AND BranchID = :b1 AND EventDateTime >= NOW()", [':b1' => $branchId]);
         return isset($res[0]) ? (int)$res[0]['total'] : 0;
     }
 

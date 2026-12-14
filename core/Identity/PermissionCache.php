@@ -46,22 +46,7 @@ class PermissionCache
     */
    private static function fetchUserPermissionsFromDB(int $userId): array
    {
-      $orm = new ORM();
-
-      $results = $orm->selectWithJoin(
-         baseTable: 'memberrole mr',
-         joins: [
-            ['table' => 'churchrole cr', 'on' => 'mr.ChurchRoleID = cr.RoleID'],
-            ['table' => 'rolepermission rp', 'on' => 'cr.RoleID = rp.ChurchRoleID'],
-            ['table' => 'permission p', 'on' => 'rp.PermissionID = p.PermissionID']
-         ],
-         fields: ['p.PermissionName'],
-         conditions: ['mr.MbrID' => ':user_id'],
-         params: [':user_id' => $userId]
-      );
-
-      // Return unique permission names
-      return array_values(array_unique(array_column($results, 'PermissionName')));
+      return (new RBACRepository())->getUserPermissions($userId);
    }
 
    /**
@@ -89,7 +74,7 @@ class PermissionCache
 
       // Get all users with this role
       $users = $orm->runQuery(
-         "SELECT DISTINCT MbrID FROM memberrole WHERE ChurchRoleID = :role_id",
+         "SELECT DISTINCT MbrID FROM member_role WHERE RoleID = :role_id",
          [':role_id' => $roleId]
       );
 

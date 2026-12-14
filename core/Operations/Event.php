@@ -25,6 +25,9 @@ class Event
    {
       $repo = new EventRepository();
 
+      $data['title'] ??= $data['event_title'] ?? null;
+      $data['description'] ??= $data['event_description'] ?? null;
+      $data['branch_id'] ??= Auth::getUserBranchId();
       Helpers::validateInput($data, [
          'title'       => 'required|max:150',
          'event_date'  => 'required|date',
@@ -38,7 +41,7 @@ class Event
       $branchId = (int)$data['branch_id'];
 
       // Combine Date and Time for Schema
-      $startDateTime = $data['event_date'] . ' ' . ($data['start_time'] ?? '00:00:00');
+      $startDateTime = $data['event_date'] . ' ' . (!empty($data['start_time']) ? $data['start_time'] : '00:00:00');
       $endDateTime = !empty($data['end_time']) ? $data['event_date'] . ' ' . $data['end_time'] : null;
 
       $eventId = $repo->create([
@@ -47,8 +50,9 @@ class Event
          'EventDateTime' => $startDateTime,
          'EndDateTime' => $endDateTime,
          'Location'         => $data['location'] ?? null,
+         'MaxAttendees'     => $data['max_attendees'] ?? null,
          'BranchID'         => $branchId,
-         'CreatedBy'        => Auth::getCurrentUserId(),
+         'CreatedBy'        => Auth::getCurrentMemberId(),
          'CreatedAt'        => date('Y-m-d H:i:s')
       ]);
 
@@ -63,16 +67,26 @@ class Event
       if (!$event)
          ResponseHelper::error('Event not found', 404);
 
+      $data['title'] ??= $data['event_title'] ?? null;
+      $data['description'] ??= $data['event_description'] ?? null;
       $update = [];
       if (!empty($data['title']))
          $update['EventName'] = $data['title'];
       if (isset($data['description']))  $update['EventDescription'] = $data['description'];
 
-      // Update date/time if provided
-      if (!empty($data['event_date'])) {
-         $date = $data['event_date'];
-         $time = $data['start_time'] ?? explode(' ', $event['EventDateTime'])[1];
-         $update['EventDateTime'] = $date . ' ' . $time;
+      if (array_key_exists('location', $data)) $update['Location'] = $data['location'];
+      if (array_key_exists('max_attendees', $data)) $update['MaxAttendees'] = $data['max_attendees'];
+
+      $date = $data['event_date'] ?? $event['EventDate'];
+      if (isset($data['event_date']) || isset($data['start_time'])) {
+         $time = $data['start_time'] ?? $event['StartTime'];
+         $update['EventDateTime'] = $date . ' ' . ($time ?: '00:00:00');
+      }
+      if (array_key_exists('end_time', $data)) {
+         $update['EndDateTime'] = empty($data['end_time']) ? null : $date . ' ' . $data['end_time'];
+      } elseif (isset($data['event_date']) && $event['EndDateTime']) {
+         $shift = (new \DateTimeImmutable($event['EventDate']))->diff(new \DateTimeImmutable($date));
+         $update['EndDateTime'] = (new \DateTimeImmutable($event['EndDateTime']))->add($shift)->format('Y-m-d H:i:s');
       }
 
       if (!empty($update)) {
@@ -108,6 +122,7 @@ class Event
    public static function recordAttendance(int $eventId, int $memberId, string $status = 'Present'): array
    {
       $repo = new EventRepository();
+      if (!$repo->findById($eventId)) ResponseHelper::error('Event not found', 404);
       $repo->recordAttendance([
          'EventID' => $eventId,
          'MbrID' => $memberId,
@@ -131,7 +146,11 @@ class Event
    {
       $repo = new EventRepository();
       $offset = ($page - 1) * $limit;
-      $result = $repo->findAll($limit, $offset, $filters);
+      $columns = ['EventTitle'=>'e.EventName', 'EventName'=>'e.EventName', 'EventDate'=>'e.EventDateTime',
+                  'Location'=>'e.Location', 'BranchName'=>'b.BranchName'];
+      $column = $columns[$filters['sort_by'] ?? 'EventDate'] ?? 'e.EventDateTime';
+      $direction = strtoupper($filters['sort_dir'] ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC';
+      $result = $repo->findAll($limit, $offset, $filters, [$column => $direction]);
 
       return [
          'data' => $result['data'],
@@ -147,6 +166,12 @@ class Event
    public static function recordBulkAttendance(int $eventId, array $memberIds): array
    {
       $repo = new EventRepository();
+      if (!$repo->findById($eventId)) ResponseHelper::error('Event not found', 404);
+      foreach ($memberIds as $memberId) {
+         if (!filter_var($memberId, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]])) {
+            ResponseHelper::error('Expected a list of member IDs', 422);
+         }
+      }
       foreach ($memberIds as $memberId) {
          $repo->recordAttendance([
             'EventID' => $eventId,

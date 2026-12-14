@@ -112,8 +112,8 @@ async function loadLookups() {
 
 // ── Handlers ──────────────────────────────────────────────────────────────────
 
-function handleSort(key: string, dir: 'asc' | 'desc' | null) {
-  sortBy.value = key
+function handleSort(key: string | null, dir: 'asc' | 'desc' | null) {
+  sortBy.value = key ?? 'ContributionDate'
   sortDir.value = dir === 'asc' ? 'ASC' : 'DESC'
   page.value = 1
   loadContributions()

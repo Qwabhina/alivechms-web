@@ -98,7 +98,7 @@ class ReportingRepository
    private function getBudget(int $fiscalYearId): array
    {
       return $this->orm->runQuery(
-         "SELECT bi.ItemDescription AS name, bi.Amount AS total
+         "SELECT bi.ItemName AS name, bi.Amount AS total
           FROM budget_item bi
           JOIN church_budget cb ON bi.BudgetID = cb.BudgetID
           WHERE cb.FiscalYearID = :fy AND cb.BudgetStatus = 'Approved'

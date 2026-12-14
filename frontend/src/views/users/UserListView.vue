@@ -180,13 +180,9 @@ function clearFilters() {
   loadUsers(1)
 }
 
-function handleSort(column: string) {
-  if (filters.sort_by === column) {
-    filters.sort_dir = filters.sort_dir === 'ASC' ? 'DESC' : 'ASC'
-  } else {
-    filters.sort_by = column as keyof UserFilters
-    filters.sort_dir = 'ASC'
-  }
+function handleSort(column: string | null, direction: 'asc' | 'desc' | null) {
+  filters.sort_by = column ?? 'CreatedAt'
+  filters.sort_dir = direction === 'asc' ? 'ASC' : 'DESC'
   loadUsers(1)
 }
 

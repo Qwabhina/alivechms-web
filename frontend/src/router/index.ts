@@ -134,6 +134,7 @@ const router = createRouter({
         /* Families */
         {
           path: 'families',
+          alias: 'families/directory',
           name: 'families',
           component: () => import('@/views/families/FamilyDirectoryView.vue'),
           meta: {
@@ -176,6 +177,7 @@ const router = createRouter({
         /* Groups */
         {
           path: 'groups',
+          alias: 'groups/directory',
           name: 'groups',
           component: () => import('@/views/groups/GroupDirectoryView.vue'),
           meta: {
@@ -218,6 +220,7 @@ const router = createRouter({
         /* Events */
         {
           path: 'events',
+          alias: 'events/directory',
           name: 'events',
           component: () => import('@/views/events/EventDirectoryView.vue'),
           meta: {

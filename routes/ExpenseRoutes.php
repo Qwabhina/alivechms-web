@@ -112,11 +112,11 @@ class ExpenseRoutes extends BaseRoute
                $orm = new ORM();
                $fiscalYear = $orm->getWhere('fiscal_year', [
                   'FiscalYearID' => $filters['fiscal_year_id'],
-                  'Deleted' => 0
+                  'Status' => 'Active'
                ]);
 
                if (empty($fiscalYear)) {
-                  ResponseHelper::error('Invalid or deleted fiscal year', 400);
+                  ResponseHelper::error('Invalid or inactive fiscal year', 400);
                }
             }
 
@@ -152,11 +152,11 @@ class ExpenseRoutes extends BaseRoute
                $orm = new ORM();
                $fiscalYear = $orm->getWhere('fiscal_year', [
                   'FiscalYearID' => $fiscalYearId,
-                  'Deleted' => 0
+                  'Status' => 'Active'
                ]);
 
                if (empty($fiscalYear)) {
-                  ResponseHelper::error('Invalid or deleted fiscal year', 400);
+                  ResponseHelper::error('Invalid or inactive fiscal year', 400);
                }
             }
 

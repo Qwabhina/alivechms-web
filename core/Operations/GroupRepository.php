@@ -51,7 +51,7 @@ class GroupRepository
         $result = $this->orm->selectWithJoin(
             baseTable: 'church_group g',
             joins: [
-                ['table' => 'churchmember l', 'on' => 'g.GroupLeaderID = l.MbrID'],
+                ['table' => 'churchmember l', 'on' => 'g.GroupLeaderID = l.MbrID', 'type' => 'LEFT'],
                 ['table' => 'group_type t',   'on' => 'g.GroupTypeID = t.GroupTypeID']
             ],
             fields: [
@@ -59,7 +59,7 @@ class GroupRepository
                 'l.MbrFirstName AS LeaderFirstName',
                 'l.MbrFamilyName AS LeaderFamilyName',
                 't.GroupTypeName',
-                '(SELECT COUNT(*) FROM group_member gm WHERE gm.GroupID = g.GroupID) AS MemberCount'
+                '(SELECT COUNT(*) FROM group_member gm WHERE gm.GroupID = g.GroupID AND gm.IsActive = 1 AND gm.LeftAt IS NULL) AS MemberCount'
             ],
             conditions: ['g.GroupID' => ':id', 'g.Deleted' => 0],
             params: [':id' => $id]
@@ -82,12 +82,13 @@ class GroupRepository
             $params[':name_like'] = '%' . $filters['name'] . '%';
         }
 
+        $joins = [
+            ['table' => 'churchmember l', 'on' => 'g.GroupLeaderID = l.MbrID', 'type' => 'LEFT'],
+            ['table' => 'group_type t',   'on' => 'g.GroupTypeID = t.GroupTypeID']
+        ];
         $groups = $this->orm->selectWithJoin(
             baseTable: 'church_group g',
-            joins: [
-                ['table' => 'churchmember l', 'on' => 'g.GroupLeaderID = l.MbrID'],
-                ['table' => 'group_type t',   'on' => 'g.GroupTypeID = t.GroupTypeID']
-            ],
+            joins: $joins,
             fields: [
                 'g.GroupID',
                 'g.GroupName',
@@ -96,7 +97,7 @@ class GroupRepository
                 'l.MbrFirstName AS LeaderFirstName',
                 'l.MbrFamilyName AS LeaderFamilyName',
                 't.GroupTypeName',
-                '(SELECT COUNT(*) FROM group_member gm WHERE gm.GroupID = g.GroupID) AS MemberCount'
+                '(SELECT COUNT(*) FROM group_member gm WHERE gm.GroupID = g.GroupID AND gm.IsActive = 1 AND gm.LeftAt IS NULL) AS MemberCount'
             ],
             conditions: $conditions,
             params: $params,
@@ -105,9 +106,12 @@ class GroupRepository
             offset: $offset
         );
 
-        $total = $this->orm->runQuery(
-            "SELECT COUNT(*) AS total FROM church_group WHERE Deleted = 0",
-            $params
+        $total = $this->orm->selectWithJoin(
+            baseTable: 'church_group g',
+            joins: $joins,
+            fields: ['COUNT(*) AS total'],
+            conditions: $conditions,
+            params: $params
         )[0]['total'];
 
         return [

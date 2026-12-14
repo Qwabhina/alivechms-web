@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 
+use AliveChMS\Core\Operations\CommunicationRepository;
 use AliveChMS\Core\System\ORM;
 use AliveChMS\Core\System\Helpers;
 use AliveChMS\Core\Infrastructure\EmailGateway;
@@ -39,16 +40,7 @@ if (file_exists(__DIR__ . '/../../.env')) {
 $orm = new ORM();
 
 // Process up to 200 pending deliveries per run
-$pending = $orm->runQuery(
-   "SELECT cd.DeliveryID, cd.Channel, cd.MbrID, c.Title, c.Message,
-            m.MbrPhoneNumber, m.MbrEmailAddress
-     FROM communication_delivery cd
-     JOIN communication c ON cd.CommID = c.CommID
-     JOIN churchmember m ON cd.MbrID = m.MbrID
-     WHERE cd.Status = 'Pending'
-     ORDER BY cd.DeliveryID ASC
-     LIMIT 200"
-);
+$pending = (new CommunicationRepository())->pendingDeliveries();
 
 if (empty($pending)) {
    exit("No pending messages. Exiting.\n");

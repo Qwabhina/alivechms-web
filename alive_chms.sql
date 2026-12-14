@@ -301,6 +301,8 @@ CREATE TABLE `church_event` (
   `RecurrenceEndDate` date DEFAULT NULL,
   `MaxAttendees` int(11) DEFAULT NULL,
   `RequiresRegistration` tinyint(1) DEFAULT 0,
+  `Deleted` tinyint(1) NOT NULL DEFAULT 0,
+  `DeletedAt` datetime DEFAULT NULL,
   `BranchID` int(11) DEFAULT NULL,
   `CreatedBy` int(11) NOT NULL,
   `CreatedAt` timestamp NOT NULL DEFAULT current_timestamp(),
@@ -549,6 +551,7 @@ CREATE TABLE `event_attendance` (
   `MbrID` int(11) NOT NULL,
   `CheckInTime` datetime DEFAULT NULL,
   `CheckOutTime` datetime DEFAULT NULL,
+  `Status` varchar(20) NOT NULL DEFAULT 'Present',
   `AttendedBy` varchar(200) DEFAULT NULL COMMENT 'For guest/non-member tracking',
   `Notes` text DEFAULT NULL,
   `RecordedAt` timestamp NOT NULL DEFAULT current_timestamp()

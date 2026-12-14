@@ -105,9 +105,9 @@ async function loadEvents(page: number = 1) {
     }
     const response = await eventService.list(page, itemsPerPage, filters)
     if (response.status === 'success' && response.data) {
-      events.value = response.data.data
-      totalPages.value = response.data.pagination.total_pages
-      totalItems.value = response.data.pagination.total
+      events.value = response.data
+      totalPages.value = response.pagination.total_pages
+      totalItems.value = response.pagination.total
       currentPage.value = page
     }
   } catch {

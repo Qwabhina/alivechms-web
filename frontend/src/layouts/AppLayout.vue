@@ -48,7 +48,7 @@ const navItems = computed<NavItem[]>(() => {
       children: [
         { label: 'Members', to: '/members', icon: Users },
         { label: 'Member Directory', to: '/members/directory', icon: Contact },
-        { label: 'Families', to: '/families/directory', icon: Home },
+        { label: 'Families', to: '/families', icon: Home },
       ],
     })
   }
@@ -76,7 +76,7 @@ const navItems = computed<NavItem[]>(() => {
       icon: UsersRound,
       children: [
         { label: 'Groups', to: '/groups', icon: UsersRound },
-        { label: 'Group Directory', to: '/groups/directory', icon: Building2 },
+        { label: 'Group Directory', to: '/groups', icon: Building2 },
       ],
     })
   }
@@ -88,7 +88,7 @@ const navItems = computed<NavItem[]>(() => {
       icon: CalendarDays,
       children: [
         { label: 'Events', to: '/events', icon: CalendarDays },
-        { label: 'Event Directory', to: '/events/directory', icon: ListTodo },
+        { label: 'Event Directory', to: '/events', icon: ListTodo },
       ],
     })
   }

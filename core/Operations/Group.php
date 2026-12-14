@@ -118,6 +118,7 @@ class Group
       $group = $repo->findById($groupId);
       if (!$group)
          ResponseHelper::error('Group not found', 404);
+      $group['TotalMembers'] = (int)$group['MemberCount'];
       return $group;
    }
 
@@ -143,6 +144,9 @@ class Group
       $repo = new GroupRepository();
       $offset = ($page - 1) * $limit;
       $result = $repo->findAll($limit, $offset, $filters);
+      foreach ($result['data'] as $index => $group) {
+         $result['data'][$index]['TotalMembers'] = (int)$group['MemberCount'];
+      }
 
       return [
          'data' => $result['data'],
