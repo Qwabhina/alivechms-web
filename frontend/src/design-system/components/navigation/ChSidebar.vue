@@ -247,7 +247,7 @@ function handleNavigate(to: string) {
   overflow: hidden; /* clip content during width animation */
 
   background-color: var(--ch-color-surface);
-  border-right: 1px solid var(--ch-color-border-strong);
+  border-right: 1px solid var(--ch-color-border);
 }
 
 /* Collapsed: shrink to icon-only width */

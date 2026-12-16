@@ -3,6 +3,7 @@
  * @description Navigation guards for authentication and authorization.
  */
 
+import { landingPath } from './sidebar'
 import type { Router } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
 
@@ -22,17 +23,12 @@ export function registerGuards(router: Router) {
       }
     }
 
-    // 3. Permission-gated routes
-    if (to.meta.permission && typeof to.meta.permission === 'string') {
-      if (!auth.hasPermission(to.meta.permission)) {
-        // Redirect to dashboard with a subtle denial
-        return { path: '/dashboard' }
-      }
-    }
+    if (!auth.isAuthenticated) return
 
-    // 4. Prevent authenticated users from visiting login
-    if (to.path === '/login' && auth.isAuthenticated) {
-      return { path: '/dashboard' }
+    const denied = to.meta.permission && !auth.hasPermission(to.meta.permission)
+    if (denied || to.name === 'login' || to.name === 'no-access') {
+      const target = landingPath(router, auth.hasPermission)
+      if (target !== to.path) return { path: target, replace: true }
     }
   })
 }

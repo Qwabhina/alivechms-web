@@ -487,12 +487,12 @@ function onGroupAfterLeave(el: Element) {
   color:           var(--ch-color-text-muted);
   font-family:     var(--ch-font-sans);
   font-size:       var(--ch-text-sm);   /* 14px */
-  font-weight:     var(--ch-font-medium);
+  font-weight:     var(--ch-font-semibold);
   text-align:      left;
   cursor:          pointer;
   white-space:     nowrap;             /* prevent label from wrapping */
   overflow:        hidden;             /* clip overflowing text */
-  min-height:      36px;
+  min-height:      42px;
 
   transition:
     background-color var(--ch-duration-fast) var(--ch-ease-out),
@@ -502,7 +502,7 @@ function onGroupAfterLeave(el: Element) {
 
 /* Hover state — subtle background + text darkens */
 .ch-sidebar-item:hover:not(:disabled):not(.ch-sidebar-item--active) {
-  background-color: var(--ch-color-bg-muted);
+  background-color: var(--ch-color-bg-subtle);
   color:            var(--ch-color-text);
 }
 
@@ -513,14 +513,7 @@ function onGroupAfterLeave(el: Element) {
   font-weight:      var(--ch-font-semibold);
 }
 
-/*
- * Active indicator bar on the left edge.
- * `::before` pseudo-element creates a 3px tall-ish accent strip.
- * We use `box-shadow` on the parent instead to avoid extra width.
- */
-.ch-sidebar-item--active {
-  box-shadow: inset 3px 0 0 var(--ch-color-primary);
-}
+
 
 /* Group header highlighted — when a child is the current page */
 .ch-sidebar-item--group-active {

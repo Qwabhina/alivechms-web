@@ -45,13 +45,20 @@ const router = createRouter({
           redirect: '/dashboard',
         },
 
+        {
+          path: 'no-access',
+          name: 'no-access',
+          component: () => import('@/views/auth/NoAccessView.vue'),
+          meta: { title: 'Access' },
+        },
+
         /* Dashboard */
         {
           path: 'dashboard',
           name: 'dashboard',
           component: () => import('@/views/dashboard/DashboardView.vue'),
           meta: {
-            permission: 'reports.view',
+            permission: 'reports.super_admin',
             title: 'Dashboard',
             icon: LayoutDashboard,
           },
@@ -64,7 +71,7 @@ const router = createRouter({
           component: () => import('@/views/members/MembersDashboardView.vue'),
           meta: {
             permission: 'members.view',
-            title: 'Members & People',
+            title: 'Membership Overview',
             icon: Users,
           },
         },
@@ -83,6 +90,7 @@ const router = createRouter({
           name: 'members-create',
           component: () => import('@/views/members/MemberCreateView.vue'),
           meta: {
+            sidebarParent: 'members-directory',
             permission: 'members.view',
             title: 'Add Member',
             icon: Users,
@@ -93,6 +101,7 @@ const router = createRouter({
           name: 'members-detail',
           component: () => import('@/views/members/MemberDetailView.vue'),
           meta: {
+            sidebarParent: 'members-directory',
             permission: 'members.view',
             title: 'Member Profile',
             icon: Users,
@@ -103,6 +112,7 @@ const router = createRouter({
           name: 'members-edit',
           component: () => import('@/views/members/MemberEditView.vue'),
           meta: {
+            sidebarParent: 'members-directory',
             permission: 'members.edit',
             title: 'Edit Member',
             icon: Users,
@@ -115,7 +125,7 @@ const router = createRouter({
           name: 'users',
           component: () => import('@/views/users/UserListView.vue'),
           meta: {
-            permission: 'reports.view',
+            permission: 'roles.manage',
             title: 'User Management',
             icon: UserCog,
           },
@@ -125,7 +135,7 @@ const router = createRouter({
           name: 'user-roles',
           component: () => import('@/views/users/UserRolesView.vue'),
           meta: {
-            permission: 'reports.view',
+            permission: 'roles.manage',
             title: 'Roles & Permissions',
             icon: Shield,
           },
@@ -148,7 +158,8 @@ const router = createRouter({
           name: 'families-create',
           component: () => import('@/views/families/FamilyCreateView.vue'),
           meta: {
-            permission: 'members.edit',
+            sidebarParent: 'families',
+            permission: 'members.create',
             title: 'Add Family',
             icon: UserCircle,
           },
@@ -158,6 +169,7 @@ const router = createRouter({
           name: 'families-detail',
           component: () => import('@/views/families/FamilyDetailView.vue'),
           meta: {
+            sidebarParent: 'families',
             permission: 'members.view',
             title: 'Family Profile',
             icon: UserCircle,
@@ -168,6 +180,7 @@ const router = createRouter({
           name: 'families-edit',
           component: () => import('@/views/families/FamilyEditView.vue'),
           meta: {
+            sidebarParent: 'families',
             permission: 'members.edit',
             title: 'Edit Family',
             icon: UserCircle,
@@ -182,7 +195,7 @@ const router = createRouter({
           component: () => import('@/views/groups/GroupDirectoryView.vue'),
           meta: {
             permission: 'groups.view',
-            title: 'Groups',
+            title: 'Group Directory',
             icon: Users,
           },
         },
@@ -191,7 +204,8 @@ const router = createRouter({
           name: 'groups-create',
           component: () => import('@/views/groups/GroupCreateView.vue'),
           meta: {
-            permission: 'groups.create',
+            sidebarParent: 'groups',
+            permission: 'groups.manage',
             title: 'Create Group',
             icon: Users,
           },
@@ -201,6 +215,7 @@ const router = createRouter({
           name: 'groups-detail',
           component: () => import('@/views/groups/GroupDetailView.vue'),
           meta: {
+            sidebarParent: 'groups',
             permission: 'groups.view',
             title: 'Group Details',
             icon: Users,
@@ -211,7 +226,8 @@ const router = createRouter({
           name: 'groups-edit',
           component: () => import('@/views/groups/GroupEditView.vue'),
           meta: {
-            permission: 'groups.edit',
+            sidebarParent: 'groups',
+            permission: 'groups.manage',
             title: 'Edit Group',
             icon: Users,
           },
@@ -225,7 +241,7 @@ const router = createRouter({
           component: () => import('@/views/events/EventDirectoryView.vue'),
           meta: {
             permission: 'events.view',
-            title: 'Events',
+            title: 'Event Directory',
             icon: CalendarDays,
           },
         },
@@ -234,6 +250,7 @@ const router = createRouter({
           name: 'events-create',
           component: () => import('@/views/events/EventCreateView.vue'),
           meta: {
+            sidebarParent: 'events',
             permission: 'events.create',
             title: 'Create Event',
             icon: CalendarDays,
@@ -244,6 +261,7 @@ const router = createRouter({
           name: 'events-detail',
           component: () => import('@/views/events/EventDetailView.vue'),
           meta: {
+            sidebarParent: 'events',
             permission: 'events.view',
             title: 'Event Details',
             icon: CalendarDays,
@@ -254,6 +272,7 @@ const router = createRouter({
           name: 'events-edit',
           component: () => import('@/views/events/EventEditView.vue'),
           meta: {
+            sidebarParent: 'events',
             permission: 'events.edit',
             title: 'Edit Event',
             icon: CalendarDays,
@@ -276,6 +295,7 @@ const router = createRouter({
           name: 'contributions-create',
           component: () => import('@/views/finance/ContributionCreateView.vue'),
           meta: {
+            sidebarParent: 'contributions',
             permission: 'contributions.create',
             title: 'Record Contribution',
             icon: Wallet,
@@ -286,6 +306,7 @@ const router = createRouter({
           name: 'contributions-detail',
           component: () => import('@/views/finance/ContributionDetailView.vue'),
           meta: {
+            sidebarParent: 'contributions',
             permission: 'finances.view',
             title: 'Contribution Details',
             icon: Wallet,
@@ -296,6 +317,7 @@ const router = createRouter({
           name: 'contributions-edit',
           component: () => import('@/views/finance/ContributionEditView.vue'),
           meta: {
+            sidebarParent: 'contributions',
             permission: 'contributions.edit',
             title: 'Edit Contribution',
             icon: Wallet,
@@ -308,7 +330,7 @@ const router = createRouter({
           name: 'expenses',
           component: () => import('@/views/finance/ExpenseListView.vue'),
           meta: {
-            permission: 'finances.view',
+            permission: 'expenses.view',
             title: 'Expenses',
             icon: Wallet,
           },
@@ -318,6 +340,7 @@ const router = createRouter({
           name: 'expenses-create',
           component: () => import('@/views/finance/ExpenseCreateView.vue'),
           meta: {
+            sidebarParent: 'expenses',
             permission: 'expenses.create',
             title: 'Record Expense',
             icon: Wallet,
@@ -328,7 +351,8 @@ const router = createRouter({
           name: 'expenses-detail',
           component: () => import('@/views/finance/ExpenseDetailView.vue'),
           meta: {
-            permission: 'finances.view',
+            sidebarParent: 'expenses',
+            permission: 'expenses.view',
             title: 'Expense Details',
             icon: Wallet,
           },
@@ -338,7 +362,8 @@ const router = createRouter({
           name: 'expenses-edit',
           component: () => import('@/views/finance/ExpenseEditView.vue'),
           meta: {
-            permission: 'expenses.edit',
+            sidebarParent: 'expenses',
+            permission: 'expenses.create',
             title: 'Edit Expense',
             icon: Wallet,
           },
@@ -351,7 +376,7 @@ const router = createRouter({
           component: () => import('@/views/settings/GeneralSettingsView.vue'),
           meta: {
             permission: 'settings.view',
-            title: 'Settings',
+            title: 'General Settings',
             icon: Settings,
           },
         },
@@ -377,6 +402,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     requiresAuth?: boolean
     permission?: string
+    sidebarParent?: string
     /** Human-readable page name shown in the topbar and browser tab. */
     title?: string
     /** Lucide icon component rendered beside the title in the topbar. */

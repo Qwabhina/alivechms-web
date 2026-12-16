@@ -63,7 +63,7 @@ async function handleLogin() {
     <div class="login-shell">
 
       <!-- Login card — structure inspired by V1 login -->
-      <ChCard shadow="lg" :bordered="false" padding="lg" :class="{ 'ch-animate-shake': isShaking }">
+      <ChCard shadow="lg" bordered padding="lg" :class="{ 'ch-animate-shake': isShaking }">
 
         <!-- Branding header inside the card -->
         <div class="logo-container">
@@ -152,14 +152,25 @@ async function handleLogin() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--ch-color-primary-subtle);
-    padding: var(--ch-space-8);
-    font-family: var(--ch-font-sans);
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% 0, var(--ch-color-primary-subtle), transparent 65%),
+    var(--ch-color-bg);
+  padding: clamp(1rem, 4vw, 2rem);
+  font-family: var(--ch-font-sans);
 }
 
 .login-shell {
   width: 100%;
-  max-width: 440px;
+  max-width: 420px;
+}
+
+.login-shell :deep(.ch-card) {
+  border-radius: var(--ch-radius-2xl);
+  box-shadow: var(--ch-shadow-2xl);
+}
+
+.login-shell :deep(.ch-card__body) {
+  padding: clamp(1.25rem, 6vw, 2rem);
 }
 
 /* ── Branding ─────────────────────────────────────────────────────────── */
@@ -173,15 +184,16 @@ async function handleLogin() {
   align-items: center;
   justify-content: center;
   width: 64px;
-    height: 64px;
-    background-color: var(--ch-color-primary-subtle);
-    border-radius: var(--ch-radius-lg);
-  color: var(--ch-color-primary);
+  height: 64px;
+  border-radius: var(--ch-radius-2xl);
+  color: #ffda80;
+  background: linear-gradient(130deg, #020066, #302b97);
   margin-bottom: var(--ch-space-3);
   overflow: hidden;
 }
 
 .logo-image {
+  background: var(--ch-color-surface);
   width: 100%;
   height: 100%;
   object-fit: contain;

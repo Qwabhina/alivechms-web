@@ -1,0 +1,55 @@
+import { describe, expect, it, vi } from 'vitest'
+import router from '@/router'
+import { activeSidebarPath, landingPath, sidebarItems } from '@/router/sidebar'
+
+const session = vi.hoisted(() => ({
+  initialized: true, isAuthenticated: true, hasPermission: (key: string) => key === 'reports.view',
+}))
+vi.mock('@/layouts/AppLayout.vue', () => ({ default: { template: '<router-view />' } }))
+vi.mock('@/stores/auth.store', () => ({ useAuthStore: () => session }))
+
+describe('Super Admin navigation', () => {
+  it('contains unique canonical menu links in order', () => {
+    const menu = sidebarItems(router, () => true)
+    const links = menu.flatMap(item => item.children ?? [item])
+    expect(links.map(item => item.to)).toEqual([
+      '/dashboard', '/members', '/members/directory', '/families', '/groups', '/events',
+      '/finance/contributions', '/finance/expenses', '/users', '/users/roles', '/settings',
+    ])
+    for (const item of links) {
+      const route = router.resolve(item.to!)
+      expect(activeSidebarPath(router, route)).toBe(item.to)
+    }
+  })
+
+  it.each(['groups', 'families', 'events'])('preserves %s bookmarks', name => {
+    const route = router.resolve('/' + name + '/directory')
+    expect(route.name).toBe(name)
+    expect(activeSidebarPath(router, route)).toBe('/' + name)
+  })
+
+  for (const path of ['/members', '/families', '/groups', '/events', '/finance/contributions', '/finance/expenses']) {
+    it('keeps the directory active for ' + path, () => {
+      for (const suffix of ['/create', '/1', '/1/edit']) {
+        const route = router.resolve(path + suffix)
+        expect(activeSidebarPath(router, route)).toBe(path === '/members' ? '/members/directory' : path)
+      }
+    })
+  }
+
+  it('filters before grouping and never emits empty sections', () => {
+    expect(sidebarItems(router, k => ['reports.view', 'roles.view', 'contributions.view'].includes(k))).toEqual([])
+    expect(sidebarItems(router, k => k === 'expenses.view')).toMatchObject([{ to: '/finance/expenses' }])
+    expect(landingPath(router, k => k === 'members.view')).toBe('/members')
+    expect(landingPath(router, k => k === 'reports.super_admin')).toBe('/dashboard')
+  })
+
+  it('ends denied dashboard navigation without a redirect loop', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    await router.push('/dashboard')
+    expect(router.currentRoute.value.path).toBe('/no-access')
+    await router.push('/users')
+    expect(router.currentRoute.value.path).toBe('/no-access')
+    vi.restoreAllMocks()
+  })
+})

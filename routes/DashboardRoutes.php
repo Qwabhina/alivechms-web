@@ -45,7 +45,7 @@ class DashboardRoutes extends BaseRoute
             // DASHBOARD OVERVIEW
             $method === 'GET' && $path === 'dashboard/overview' => (function () {
                 self::authenticate();
-                self::authorize('reports.view');
+                self::authorize('reports.super_admin');
 
                 try {
                     $overview = Dashboard::getOverview();

@@ -1,0 +1,63 @@
+# OneChurch Super Admin navigation
+
+## Scope and evidence
+
+This is the proposed full-access workspace. Finish and verify it before designing dashboards for other roles. This inventory compares the 34 Vue view files, router and aliases, layout, sidebar component, services, PHP dispatcher and 25 route files with the root alive_chms.sql and scripts/seed-demo.php. It describes code coverage. A registered handler or mounted page still needs a seeded workflow test.
+
+## First release
+
+Keep Dashboard first, church operations next, administrative functions last and Sign out fixed in the footer. Use one expandable level. Show a single link when there is only one destination. Keep create, edit, delete, export and record-specific actions on their pages. Keep account preferences in the top bar.
+
+| Order | Section | Existing links to retain | Release condition |
+| --- | --- | --- | --- |
+| 1 | Dashboard | /dashboard | Treat as the Super Admin overview. Resolve the full-access mapping below. |
+| 2 | People | Membership overview /members, Member directory /members/directory, Families /families | Keep both member pages. The overview includes birthdays and anniversaries. |
+| 3 | Groups | Group directory /groups | Retain /groups/directory as a bookmark alias. |
+| 4 | Events | Event directory /events | Retain /events/directory as a bookmark alias. Keep individual check-in and volunteer assignment on the event. |
+| 5 | Finance | Contributions /finance/contributions, Expenses /finance/expenses | Align expense listing with expenses.view and check each action independently. |
+| 6 | Administration | System users /users, Roles & permissions /users/roles | Repair API contracts before marking either complete. |
+| 7 | Settings | General settings /settings | Withhold Branches and Lookups until routed. Preserve the existing preferences page. |
+
+Of 15 current sidebar destinations excluding logout, 13 have a matching path or alias. Two pairs lead to the same directories. That leaves 11 distinct mounted destinations, including the two administration screens with integration gaps. Do not wire spare ListView files simply to fill the menu.
+
+## Expansion in implementation order
+
+Paths below are proposals. Add a link only with a working screen, matching API, permission checks and test data. Keep the section order above and insert Reports after Finance and the later Communications and Resources sections before Administration.
+
+| Wave | Section and proposed destination | Work required |
+| --- | --- | --- |
+| 1 | Administration → Audit log /admin/audit | Use audit/search and entity/user histories. Verify pagination, filters and scope. Current handlers use settings.view. |
+| 1 | Settings → Branches /settings/branches | Start with branch/all and branch/view. Add separate write handlers and checks before presenting edit controls. |
+| 1 | Settings → Reference data /settings/lookups | Organize membership types, milestone types, group types, volunteer roles, contribution types, expense categories and payment methods by module. Keep read-only lists read-only where writes are absent. |
+| 1 | Settings → Fiscal years /settings/fiscal-years | Connect FiscalYearRoutes and fiscal-year.service. Verify active period changes and fiscal boundaries. Link from Finance without duplicating the sidebar entry. |
+| 2 | Finance → Expense approvals /finance/approvals | Start with a filtered expense queue and drill into the existing detail view. Test pending, approve and reject outcomes. |
+| 2 | Finance → Budgets /finance/budgets | Connect budget items, totals and approval history. Review write permissions currently using finances.view. |
+| 2 | Finance → Pledges /finance/pledges | Cover pledge records, payments and balances. Add campaigns as a tab once management endpoints exist. |
+| 2 | Reports → Financial reports /reports/finance | One report selector for income statement, budget vs actual, expense summary, contribution summary and balance sheet. Verify each against seeded totals by fiscal year and branch. |
+| 3 | People → Visitors & follow-up /people/visitors | VisitorRoutes and visitor.service exist. Register and verify dispatch, visits, follow-up and conversion to member. |
+| 3 | People → Milestones /people/milestones | Use MilestoneRoutes for member history. Keep membership type assignment on the member record. |
+| 3 | Groups → Volunteers /groups/volunteers | Rename section to Groups & volunteers when adding the roster. Separate member qualifications from individual event assignments. |
+| 3 | Events → Attendance /events/attendance | Rename section to Events & attendance. Provide an event picker and reuse check-in. Verify single and bulk attendance before offering aggregate history. |
+| 3 | Reports → Membership /reports/membership and Attendance /reports/attendance | Define date, status, repeat attendance and branch rules. Reconcile totals with the directories and event records. Dedicated report APIs still needed. |
+| 4 | Communications → Messages, Templates, Delivery history | Communication classes, service and tables exist. Add dispatcher, endpoints and screens. Use simulated delivery for tests. |
+| 4 | Resources → Documents | DocumentRoutes and document.service exist. Register dispatch and verify category, upload, download and visibility workflows. |
+| 4 | Resources → Assets, Maintenance, Sermons | Schema supports these concepts. Build full workflows before adding links. |
+
+Keep health diagnostics outside the routine sidebar. A HealthRoutes file alone does not establish an admin-facing monitoring module.
+
+## Blockers and navigation rules
+
+1. **Identity.** The seeder grants every collected permission to Administrator. It does not create a separate Super Admin role. Treat Administrator as the full-access test persona for this plan. Establish an explicit Super Admin capability, its branch scope and a migration for existing assignments before restricting the overview. Do not depend on a username, numeric ID or translated role label.
+2. **Landing page.** DashboardView and DashboardRoutes use reports.view. That permission alone does not distinguish Super Admin. The guard sends denied routes to /dashboard even when that route is denied. Use an allowed landing route or a clear access-denied page. Keep authorization tests separate from future role-specific layout design.
+3. **Administration.** user.service.ts calls user/* without a matching index.php section. role.service.ts requests permission/all and permission/matrix. The permission dispatcher points at RoleRoutes, which lacks those handlers. Align the API and response shapes with both user views. Replace reports.view as the gate for administration with explicit capabilities. Reconcile roles.view, view_roles and roles.manage.
+4. **Consistency.** Generate visible links from named route metadata and filter children before rendering parents. AppLayout can currently create empty Finance or User Management sections. Match frontend and backend checks for expenses, group changes and family creation. Preserve server enforcement.
+5. **Orientation.** ChSidebarItem compares exact paths. Use a parent navigation key on create, edit, detail and alias routes so the correct section remains highlighted. Point Recent Members → View all to /members/directory. Replace Finance Overview → View all with View contributions until the summary report exists.
+6. **Dashboard scope.** Show the active branch and reporting period next to the totals. Offer an all-branches option only after aggregate queries and permissions are verified. Add linked pending approvals, overdue follow-ups and upcoming events once their queues work. Show unavailable data separately from zero.
+
+## Completion gate before other dashboard layouts
+
+- Walk every visible link with the seeded full-access account. Assert the expected page and actual data, including refresh, deep links, historical aliases and browser Back. Catch silent redirects, missing requests and empty parent menus.
+- Test expanded, collapsed, keyboard and mobile navigation in light and dark themes. Verify active state on detail screens, long labels, scrolling and logout.
+- Exercise create, edit, validation, cancellation and approval flows on disposable fixtures. Compare list, detail and dashboard totals for each branch and fiscal period. Restore fixture state after writes.
+- Check loading, empty, error and denied states. Use permission fixtures to verify excluded actions, direct navigation and API decisions without beginning other dashboard designs.
+- Record results per destination and resolve failures before marking a wave complete. Keep unfinished modules out of the live sidebar. Start other user dashboard layouts only after the agreed Super Admin scope passes.

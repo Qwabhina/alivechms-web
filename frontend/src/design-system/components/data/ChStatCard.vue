@@ -177,10 +177,10 @@ const iconClasses = computed(() => [
 /* ─── Card shell ──────────────────────────────────────────────────────────── */
 .ch-stat-card {
   background-color: var(--ch-color-surface);
-  border: 1px solid var(--ch-color-border-strong);
+  border: 1px solid var(--ch-color-border);
   border-radius: var(--ch-radius-lg);
   padding: var(--ch-space-5);
-  box-shadow: var(--ch-shadow-md);
+  box-shadow: var(--ch-shadow-sm);
   display: flex;
   flex-direction: column;
   gap: var(--ch-space-3);
@@ -192,7 +192,7 @@ const iconClasses = computed(() => [
 /* Sudden lift on hover — sharp tactile feel */
 .ch-stat-card:hover {
   box-shadow: var(--ch-shadow-lg);
-  transform: translate(-2px, -2px);
+  transform: translateY(-1px);
 }
 
 /* ─── Top row ─────────────────────────────────────────────────────────────── */
@@ -206,7 +206,7 @@ const iconClasses = computed(() => [
 .ch-stat-card__icon {
   width: 40px;
   height: 40px;
-  border-radius: var(--ch-radius-sm);
+  border-radius: var(--ch-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -290,21 +290,13 @@ const iconClasses = computed(() => [
   gap: var(--ch-space-0_5);
 }
 
-/* Large prominent metric number.
- *
- * ─── Design choice: serif font ──────────────────────────────────────────
- * Uses --ch-font-display (Lora, a serif typeface) instead of the default
- * sans-serif. This is intentional: large numeric values feel more
- * authoritative and distinguished in a serif face, creating visual
- * hierarchy that separates the primary metric from surrounding UI text.
- * This is a deliberate departure from the system's sans-serif default
- * and should NOT be "fixed" to use --ch-font-sans.
- */
+/* Metric number */
 .ch-stat-card__value {
   font-family: var(--ch-font-display);
-  font-size: var(--ch-text-3xl);
-  /* 30px */
-  font-weight: var(--ch-font-semibold);
+  font-size: clamp(1.375rem, 1.8vw, 1.625rem);
+  font-weight: var(--ch-font-bold);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
   line-height: var(--ch-leading-tight);
   color: var(--ch-color-text);
   letter-spacing: var(--ch-tracking-tight);

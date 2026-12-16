@@ -7,15 +7,20 @@
  *   - Finance overview mini-stats (income, expenses, net balance)
  */
 
+import { useAuthStore } from '@/stores/auth.store'
 import { useRouter } from 'vue-router'
 import { dashboardService } from '@/services/dashboard.service'
-import { useToast, ChPageHeader } from '@/design-system'
+import { useToast } from '@/design-system'
 import type { DashboardOverview } from '@/types/operations'
-import { Users, Wallet, TrendingUp, CalendarDays, ArrowRight, DollarSign, LayoutDashboardIcon } from '@lucide/vue'
+import { Users, Wallet, TrendingUp, CalendarDays, ArrowRight, DollarSign } from '@lucide/vue'
 import { normalizeProfileImage } from '@/utils/image'
 
 // ── Router & Toast ────────────────────────────────────────────────────────────
 const router = useRouter()
+const auth = useAuthStore()
+const today = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+}).format(new Date())
 const toast = useToast()
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -88,11 +93,33 @@ onMounted(async () => {
 
 <template>
   <div class="dashboard">
-    <ChPageHeader title="Dashboard" subtitle="Your church at a glance." titleTag="h2">
-      <template #icon>
-        <LayoutDashboardIcon :size="22" aria-hidden="true" />
-      </template>
-    </ChPageHeader>
+    <header class="welcome">
+      <div class="welcome__copy">
+        <p class="welcome__date">{{ today }}</p>
+        <h1>Welcome back<span v-if="auth.user?.MbrFirstName">, {{ auth.user.MbrFirstName }}</span></h1>
+        <p>Your church at a glance.</p>
+      </div>
+      <svg class="welcome__art" viewBox="0 0 340 146" fill="none" aria-hidden="true">
+        <circle cx="229" cy="91" r="77" stroke="#abaaff" stroke-opacity=".22"/>
+        <circle cx="229" cy="91" r="65" stroke="#abaaff" stroke-opacity=".28"/>
+        <circle cx="229" cy="91" r="54" fill="#ffda80"/>
+        <path d="M0 146Q47 88 117 107T253 104Q296 81 340 78V146Z" fill="#4844ac"/>
+        <path d="M44 146Q115 100 198 119T340 97V146Z" fill="#312e94"/>
+        <path d="M169 130V83L195 60L223 83V130Z" fill="#e4e2ff"/>
+        <path d="M223 83L195 60H253L282 83Z" fill="#7774d4"/>
+        <path d="M223 83H282V130H223Z" fill="#a5a4ec"/>
+        <path d="M179 124V69L195 51L211 69V124Z" fill="#fff9ed"/>
+        <path d="M176 69L195 32L214 69L195 54Z" fill="#161467"/>
+        <path d="M195 35V17M188 23H202" stroke="#ffda80" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="195" cy="73" r="6" fill="#7774d4"/>
+        <path d="M186 128V102Q186 94 195 90Q204 94 204 102V128Z" fill="#302d8f"/>
+        <path v-for="x in [233, 250, 267]" :key="x" :transform="'translate(' + x + ' 0)'"
+          d="M0 111V98Q0 94 4 92Q8 94 8 98V111Z" fill="#433fa2"/>
+        <path d="M142 129L152 73L162 129M283 130L296 64L307 130M302 129L313 85L324 129" fill="#161467"/>
+        <path d="M90 146Q142 117 200 123Q262 129 340 107V146Z" fill="#191573"/>
+        <path d="M115 48q7 -2 12 4q3 -8 10 -8M135 34q5 -1 9 3q2 -5 7 -5" stroke="#d1d0ff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </header>
     <!-- ── Error alert ────────────────────────────────────────────────── -->
     <Transition name="alert-fade">
       <ChAlert
@@ -163,7 +190,7 @@ onMounted(async () => {
       <ChCard shadow="sm">
         <template #header>
           <span class="card-title">Recent Members</span>
-          <ChButton variant="ghost" size="sm" @click="router.push('/members')"> View all </ChButton>
+          <ChButton variant="ghost" size="sm" @click="router.push('/members/directory')"> View all </ChButton>
         </template>
 
         <!-- Loading: centered spinner -->
@@ -219,7 +246,7 @@ onMounted(async () => {
         <template #header>
           <span class="card-title">Finance Overview</span>
           <ChButton variant="ghost" size="sm" @click="router.push('/finance/contributions')">
-            View all
+            View contributions
           </ChButton>
         </template>
 
@@ -284,29 +311,48 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: var(--ch-space-6);
-  /* max-width: 1200px; */
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
 }
 
-/* ── Page heading ─────────────────────────────────────────────────────────── */
-.dashboard__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.dashboard__title {
-  font-family: var(--ch-font-display);
-  font-size: var(--ch-text-2xl);
-  font-weight: var(--ch-font-bold);
-  color: var(--ch-color-text);
-  line-height: var(--ch-leading-tight);
-  margin: 0;
-}
-
-.dashboard__subtitle {
+.welcome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.5rem clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--ch-radius-xl);
+  color: #e2e1f7;
+  background: linear-gradient(112deg, #020066, #302b97);
   font-size: var(--ch-text-sm);
-  color: var(--ch-color-text-muted);
-  margin: var(--ch-space-1) 0 0;
+}
+.welcome__copy { max-width: 68%; overflow-wrap: anywhere; }
+.welcome p { margin: 0; color: inherit; }
+.welcome .welcome__date {
+  color: #ffda80;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.welcome h1 {
+  color: white;
+  margin: .4rem 0 .25rem;
+  font-size: clamp(1.375rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+}
+.welcome__art {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  z-index: -1;
+  width: min(39%, 21.25rem);
+}
+@media (max-width: 560px) {
+  .welcome__copy { max-width: 100%; }
+  .welcome h1 { max-width: 80%; }
+  .welcome__art { width: 10.5rem; right: -.75rem; }
+  .welcome__copy > p:last-child { max-width: 62%; }
 }
 
 /* ── Alert transition ─────────────────────────────────────────────────────── */
@@ -326,20 +372,29 @@ onMounted(async () => {
 /* ── Stat cards grid ──────────────────────────────────────────────────────── */
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--ch-space-5);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ch-space-4);
+}
+@media (max-width: 1140px) {
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .stat-grid { gap: var(--ch-space-3); }
+  .dashboard { gap: var(--ch-space-4); }
+  .stat-grid :deep(.ch-stat-card) { padding: var(--ch-space-3); }
+  .stat-grid :deep(.ch-stat-card__value) { font-size: 1.125rem; overflow-wrap: anywhere; }
 }
 
 
 /* ── Bottom two-column grid ───────────────────────────────────────────────── */
 .bottom-grid {
   display: grid;
-  grid-template-columns: 3fr 2fr;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--ch-space-5);
   align-items: start;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 945px) {
   .bottom-grid {
     grid-template-columns: 1fr;
   }

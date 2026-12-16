@@ -74,7 +74,7 @@ export const palette = {
   // ── Primary brand color (Deep Navy — #00026d) ────────────────────────────
   // Contrast ratios on white: primary900 = 15.2:1 (WCAG AAA) ✓
   // Dark-mode usage: primary300 = 7.8:1 on primary950 ✓
-  primary50: '#eef0ff', // Very subtle brand tint
+  primary50: '#f4f2ff', // Very subtle brand tint
   primary100: '#dde1ff', // Light brand background
   primary200: '#bbc3fe', // Brand borders / muted text
   primary300: '#8f9cf8', // ← dark-mode brand color (7.8:1 on primary950)
@@ -82,8 +82,8 @@ export const palette = {
   primary500: '#4450de', // Mid-point
   primary600: '#2d35be', // Secondary actions
   primary700: '#191fa0', // ← dark border tint (color-primary-dark)
-  primary800: '#0c1084', // ← hover state
-  primary900: '#00026d', // ★ Main brand color (Deep Navy) — 15.2:1 on white
+  primary800: '#17127c', // ← hover state
+  primary900: '#020066', // ★ Main brand color (Deep Navy) — 15.2:1 on white
   primary950: '#000148', // ← dark-mode page bg / extreme contrast
 
   // ── Secondary brand color (Amber Gold — #ffb300) ─────────────────────────
@@ -97,7 +97,7 @@ export const palette = {
   secondary300: '#ffda33',
   secondary400: '#ffc500', // ← dark-mode accent color (12.1:1 on primary950)
   secondary500: '#ffbb00',
-  secondary600: '#ffb300', // ★ Main secondary color
+  secondary600: '#e5a000', // ★ Main secondary color
   secondary700: '#e09c00', // ← dark border tint + hover
   secondary800: '#c27f00',
   secondary900: '#9a6100',
@@ -215,22 +215,22 @@ export function createSemanticColors(p: Palette) {
     'color-secondary-fg': p.primary900, // ⚠ navy on amber — do NOT set to neutral0
 
     // ── Page & Surface Backgrounds ────────────────────────────────────────────
-    'color-bg': p.neutral50, // slightly off-white page bg
-    'color-bg-subtle': p.neutral100,
+    'color-bg': '#f7f7fa', // slightly off-white page bg
+    'color-bg-subtle': '#f5f5fa',
     'color-bg-muted': p.neutral200,
     'color-surface': p.neutral0, // pure white cards/panels
     'color-surface-raised': p.neutral0,
     'color-surface-overlay': p.neutral0,
 
     // ── Borders ───────────────────────────────────────────────────────────────
-    'color-border': p.neutral200,
-    'color-border-strong': p.neutral900, // high-contrast borders
+    'color-border': '#e9e9f0',
+    'color-border-strong': '#c6c6d8',
     'color-border-focus': p.primary900, // brand-colored focus ring
 
     // ── Typography ────────────────────────────────────────────────────────────
-    'color-text': p.neutral900,
-    'color-text-muted': p.neutral500,
-    'color-text-subtle': p.neutral400,
+    'color-text': '#262640',
+    'color-text-muted': '#65657c',
+    'color-text-subtle': '#717187',
     'color-text-disabled': p.neutral300,
     'color-text-inverse': p.neutral0, // white text on dark fills
     'color-text-on-primary': p.neutral0, // white text on primary-colored fills
@@ -279,8 +279,7 @@ export function createSemanticColors(p: Palette) {
     // Storing the shadow color as a semantic token (rather than hardcoding it
     // inside spacing.ts) means the brutalism hard-offset shadows automatically
     // adapt to dark mode. spacing.ts references this via var(--ch-color-shadow).
-    // Light mode: near-black at 75% opacity on white/light surfaces.
-    'color-shadow': 'rgba(0, 0, 0, 0.75)',
+    'color-shadow': 'rgba(24, 23, 89, 0.065)',
 
     // ── Chart Palette ─────────────────────────────────────────────────────────
     // 8 perceptually distinct series. Series 4 = orange (not warning amber) to

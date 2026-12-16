@@ -18,7 +18,14 @@ if (!$login.data.access_token) { throw 'Login failed' }
 $headers = @{Authorization="Bearer $($login.data.access_token)"}
 $failed = 0
 try {
+    $required = 'reports.super_admin','members.view','members.edit','members.create','groups.view','groups.manage','events.view','finances.view','expenses.view','roles.manage','settings.view'
+    foreach ($grant in $required) {
+        if ($grant -notin $login.data.user.permissions) { throw "Seeded sidebar missing $grant" }
+    }
+    'PASS seeded menu permissions'
     $cases = [ordered]@{
+     'settings/all' = { $j.data.Count -gt 0 }
+     'role/all' = { $j.data.Count -gt 0 }
      'event/all' = { $j.pagination.total -eq 8 }
      'event/view/1' = { $j.data.EventDate -and $j.data.StartTime -eq '09:00:00' }
      'event/all?branch_id=2&limit=2&page=2' = { $j.pagination.total -eq 4 -and $j.data.Count -eq 2 }
@@ -41,6 +48,12 @@ try {
       $j=Invoke-RestMethod -SkipHttpErrorCheck @opts ($base+$path) -Headers $headers -WebSession $web -StatusCodeVariable code
       if($code -eq 200 -and $j -isnot [string] -and (& $cases[$path])){"PASS $path"}else{"FAIL $path $code $($j.message)"; $failed++}
     }
+    $refresh = Invoke-RestMethod @opts ($base+'auth/refresh') -WebSession $web -Method Post -ContentType application/json -Body '{}'
+    if (!$refresh.data.access_token -or 'reports.super_admin' -notin $refresh.data.user.permissions) {
+        throw 'Dashboard permission missing on refresh'
+    }
+    $headers.Authorization = "Bearer $($refresh.data.access_token)"
+    'PASS refreshed dashboard access'
 } finally {
     $logout = Invoke-RestMethod @opts ($base+'auth/logout') -Headers $headers -WebSession $web -Method Post -ContentType application/json -Body '{}'
     if ($logout.status -ne 'success') { throw 'Logout failed' }

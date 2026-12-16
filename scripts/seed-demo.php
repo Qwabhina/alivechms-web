@@ -103,7 +103,8 @@ try {
     foreach (['Administrator','Treasurer','Membership Secretary','Pastor'] as $i=>$role)
         $add('church_role','RoleID,RoleName,IsSystemRole,DisplayOrder',$i+1,$role,$i===0?1:0,$i+1);
     $add('member_role','MbrID,RoleID,StartDate',1,1,$date(-365));
-    $perms=[];
+    // Keep legacy grants even when no current route references them.
+    $perms=array_fill_keys(['reports.view','groups.create','groups.edit','expenses.edit'], true);
     foreach (array_merge(glob($root.'/routes/*.php'),[$root.'/frontend/src/router/index.ts']) as $file) {
         preg_match_all("~(?:authorize\(\s*|permission:\s*)['\"]([\w.-]+)['\"]~",file_get_contents($file),$matches);
         foreach ($matches[1] as $p) $perms[$p]=true;
