@@ -9,6 +9,7 @@ import type { Pagination } from './api'
  * Role definition
  */
 export interface Role {
+  is_system: boolean
   /** Role ID */
   id: number
   /** Role name */
@@ -72,6 +73,7 @@ export interface RoleCreateInput {
  * Update role request
  */
 export interface RoleUpdateInput {
+  expected_permission_ids?: number[]
   /** New role name */
   name?: string
   /** New role description */

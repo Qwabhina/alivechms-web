@@ -195,18 +195,17 @@ class InfrastructureRepository
             $params[':date_from'] = $filters['date_from'];
         }
         if (!empty($filters['date_to'])) {
-            $where .= " AND a.created_at <= :date_to";
+            $where .= " AND a.created_at < DATE_ADD(:date_to, INTERVAL 1 DAY)";
             $params[':date_to'] = $filters['date_to'];
         }
 
-        // Note: Joining with user_authentication as defined in AuthRepository, though table missing in provided SQL dump
         $logs = $this->orm->runQuery(
-            "SELECT a.*, m.MbrFirstName, m.MbrFamilyName
+            "SELECT a.id,a.user_id,a.action,a.entity_type,a.entity_id,a.created_at,a.ip_address, m.MbrFirstName, m.MbrFamilyName
              FROM audit_log a
              LEFT JOIN user_authentication u ON a.user_id = u.UserID
              LEFT JOIN churchmember m ON u.MbrID = m.MbrID
              $where
-             ORDER BY a.created_at DESC
+             ORDER BY a.created_at DESC, a.id DESC
              LIMIT :limit OFFSET :offset",
             array_merge($params, [':limit' => $limit, ':offset' => $offset])
         );
@@ -224,12 +223,12 @@ class InfrastructureRepository
     public function getEntityLogs(string $entityType, int $entityId, int $limit): array
     {
         return $this->orm->runQuery(
-            "SELECT a.*, m.MbrFirstName, m.MbrFamilyName
+            "SELECT a.id,a.user_id,a.action,a.entity_type,a.entity_id,a.created_at,a.ip_address, m.MbrFirstName, m.MbrFamilyName
              FROM audit_log a
              LEFT JOIN user_authentication u ON a.user_id = u.UserID
              LEFT JOIN churchmember m ON u.MbrID = m.MbrID
              WHERE a.entity_type = :type AND a.entity_id = :id
-             ORDER BY a.created_at DESC
+             ORDER BY a.created_at DESC, a.id DESC
              LIMIT :limit",
             [':type' => $entityType, ':id' => $entityId, ':limit' => $limit]
         );
@@ -238,9 +237,9 @@ class InfrastructureRepository
     public function getUserActivity(int $userId, int $limit): array
     {
         return $this->orm->runQuery(
-            "SELECT * FROM audit_log 
+            "SELECT id,user_id,action,entity_type,entity_id,created_at,ip_address FROM audit_log
              WHERE user_id = :uid 
-             ORDER BY created_at DESC 
+             ORDER BY created_at DESC, id DESC
              LIMIT :limit",
             [':uid' => $userId, ':limit' => $limit]
         );

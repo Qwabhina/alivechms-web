@@ -1,4 +1,5 @@
 #requires -Version 7.0
+param([switch]$TestTemporaryRole)
 # Run from a private terminal. Only the local demo host is used.
 $ErrorActionPreference = 'Stop'
 $base = 'http://www.onechurch.com/'
@@ -18,12 +19,23 @@ if (!$login.data.access_token) { throw 'Login failed' }
 $headers = @{Authorization="Bearer $($login.data.access_token)"}
 $failed = 0
 try {
-    $required = 'reports.super_admin','members.view','members.edit','members.create','groups.view','groups.manage','events.view','finances.view','expenses.view','roles.manage','settings.view'
+    $required = 'reports.super_admin','users.manage','audit.view','members.view','members.edit','members.create','groups.view','groups.manage','events.view','finances.view','expenses.view','roles.manage','settings.view'
     foreach ($grant in $required) {
         if ($grant -notin $login.data.user.permissions) { throw "Seeded sidebar missing $grant" }
     }
     'PASS seeded menu permissions'
     $cases = [ordered]@{
+     'user/all?search=admin' = { $j.data.data[0].Username -eq 'admin' -and $j.data.data[0].roles[0].RoleName -eq 'Administrator' }
+     'user/stats' = { $j.data.active_users -ge 1 }
+     'user/eligible-members?query=Lamptey' = { $j.data.Count -gt 0 }
+     'user/roles/1' = { $j.data.roles[0].RoleName -eq 'Administrator' }
+     'user/activity-log/1' = { $j.data.data.Count -ge 1 }
+     'role/catalog' = { $j.data.Count -ge 4 }
+     'permission/all' = { 'audit.view' -in $j.data.name }
+     'permission/matrix' = { ($j.data | Where-Object { $_.role.name -eq 'Administrator' }).permissions.'reports.super_admin' }
+     'audit/search?entity_type=Authentication&entity_id=1&limit=1' = { $j.pagination.total -ge 1 -and $j.data[0].action -eq 'LOGIN_SUCCESS' }
+     'audit/user/1' = { $j.data.data.Count -gt 0 }
+     'audit/entity/Authentication/1' = { $j.data.data.Count -gt 0 }
      'settings/all' = { $j.data.Count -gt 0 }
      'role/all' = { $j.data.Count -gt 0 }
      'event/all' = { $j.pagination.total -eq 8 }
@@ -47,6 +59,38 @@ try {
     foreach($path in $cases.Keys){
       $j=Invoke-RestMethod -SkipHttpErrorCheck @opts ($base+$path) -Headers $headers -WebSession $web -StatusCodeVariable code
       if($code -eq 200 -and $j -isnot [string] -and (& $cases[$path])){"PASS $path"}else{"FAIL $path $code $($j.message)"; $failed++}
+    }
+    if ($TestTemporaryRole) {
+        $name = 'Sidebar check ' + [guid]::NewGuid().ToString('N')
+        $catalog = Invoke-RestMethod @opts ($base+'permission/all') -Headers $headers -WebSession $web
+        $permission = $catalog.data | Where-Object { $_.name -eq 'members.view' }
+        if (!$permission.id) { throw 'Missing member grant' }
+        $inputBody = @{name=$name;permission_ids=@($permission.id)} | ConvertTo-Json -Compress
+        $created = Invoke-RestMethod @opts ($base+'role/create') -Headers $headers -WebSession $web -Method Post -ContentType application/json -Body $inputBody
+        $id = [int]$created.data.role_id
+        if ($id -le 0) { throw 'Temporary role creation failed' }
+        try {
+            $matrix = Invoke-RestMethod @opts ($base+'permission/matrix') -Headers $headers -WebSession $web
+            $row = $matrix.data | Where-Object { $_.role.id -eq $id -and $_.role.name -eq $name }
+            if (!$row.permissions.'members.view') { throw 'Temporary grant missing' }
+            'PASS new role and matrix'
+            $edit = @{expected_permission_ids=@($permission.id);permission_ids=@()} | ConvertTo-Json -Compress
+            $null = Invoke-RestMethod @opts ($base+"role/update/$id") -Headers $headers -WebSession $web -Method Put -ContentType application/json -Body $edit
+            $matrix = Invoke-RestMethod @opts ($base+'permission/matrix') -Headers $headers -WebSession $web
+            $row = $matrix.data | Where-Object { $_.role.id -eq $id }
+            if (!$row -or $row.permissions.'members.view') { throw 'Permission removal failed' }
+            'PASS edit and read back permissions'
+        } finally {
+            $roles = Invoke-RestMethod @opts ($base+'role/catalog') -Headers $headers -WebSession $web
+            if (!($roles.data | Where-Object { $_.id -eq $id -and $_.name -eq $name -and !$_.is_system })) {
+                throw 'Temporary role identity mismatch. Cleanup skipped.'
+            }
+            $null = Invoke-RestMethod @opts ($base+"role/delete/$id") -Headers $headers -WebSession $web -Method Delete
+        }
+        $today = Get-Date -Format yyyy-MM-dd
+        $history = Invoke-RestMethod @opts ($base+"audit/search?entity_type=Role&entity_id=$id&start_date=$today&end_date=$today&limit=1&page=2") -Headers $headers -WebSession $web
+        if ($history.pagination.total -ne 3 -or $history.data[0].action -ne 'ROLE_UPDATED') { throw 'Audit history mismatch' }
+        'PASS temporary role cleanup and paginated audit history'
     }
     $refresh = Invoke-RestMethod @opts ($base+'auth/refresh') -WebSession $web -Method Post -ContentType application/json -Body '{}'
     if (!$refresh.data.access_token -or 'reports.super_admin' -notin $refresh.data.user.permissions) {

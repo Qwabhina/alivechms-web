@@ -20,6 +20,7 @@ import {
   Settings,
   UserCog,
   Shield,
+  ScrollText,
 } from '@lucide/vue'
 
 const router = createRouter({
@@ -125,10 +126,16 @@ const router = createRouter({
           name: 'users',
           component: () => import('@/views/users/UserListView.vue'),
           meta: {
-            permission: 'roles.manage',
+            permission: 'users.manage',
             title: 'User Management',
             icon: UserCog,
           },
+        },
+        {
+          path: 'admin/audit',
+          name: 'audit',
+          component: () => import('@/views/users/AuditLogView.vue'),
+          meta: { permission: 'audit.view', title: 'Audit Logs', icon: ScrollText },
         },
         {
           path: 'users/roles',

@@ -40,6 +40,10 @@ declare(strict_types=1);
 require_once __DIR__ . "/../vendor/autoload.php";
 
 use AliveChMS\Core\Identity\Role;
+use AliveChMS\Core\Identity\Auth;
+use AliveChMS\Core\Identity\RoleAdministration;
+use AliveChMS\Core\Identity\UserAdministration;
+use AliveChMS\Core\System\Database;
 use AliveChMS\Core\System\BaseRoute;
 use AliveChMS\Core\System\ORM;
 use AliveChMS\Core\System\ResponseHelper;
@@ -53,42 +57,43 @@ class RoleRoutes extends BaseRoute
 
       self::rateLimit(maxAttempts: 60, windowSeconds: 60);
 
+      self::authenticate();
+      self::disableCache();
+      $db = Database::getInstance()->getConnection();
+      $admin = new RoleAdministration($db,Auth::getCurrentUserId(),Auth::getCurrentMemberId());
+      if ($method === 'GET' && in_array($path,['role/catalog','permission/all','permission/matrix'],true)) {
+         self::authorize('roles.manage');
+         ResponseHelper::success(match ($path) {
+            'role/catalog' => $admin->catalog(),
+            'permission/all' => $admin->permissions(),
+            'permission/matrix' => $admin->matrix()
+         });
+      }
+      if ($method !== 'GET') {
+         self::authorize('roles.manage');
+         $operation = $method.' '.($pathParts[1] ?? '');
+         if (($pathParts[0] ?? '') !== 'role' || !in_array($operation,[
+            'POST create','PUT update','DELETE delete','POST permissions','POST assign'
+         ],true)) ResponseHelper::notFound();
+         $id = $operation === 'POST create' ? 0 : self::getIdFromPath($pathParts,2);
+         if ($operation !== 'POST create' && $id < 1) ResponseHelper::error('Positive ID required.');
+         $data = $method === 'DELETE' ? [] : self::getPayload();
+         try {
+            if ($operation === 'POST assign') {
+               self::authorize('users.manage');
+               $users = new UserAdministration($db,Auth::getCurrentUserId(),Auth::getCurrentMemberId());
+               $result = $users->atomic(fn() => $users->change('assign-roles',[$id],['role_ids'=>[$data['role_id'] ?? null]]));
+            } else {
+               if ($operation === 'POST permissions') $data = ['permission_ids'=>$data['permission_ids'] ?? null];
+               $result = $admin->atomic(fn() => $admin->save($id,$data,$method === 'DELETE'));
+            }
+            if ($operation === 'POST create') ResponseHelper::created($result);
+            ResponseHelper::success($result);
+         } catch (DomainException $e) {
+            ResponseHelper::error($e->getMessage(),422);
+         }
+      }
       match (true) {
-         // CREATE ROLE
-         $method === 'POST' && $path === 'role/create' => (function () {
-            self::authenticate();
-            self::authorize('roles.manage');
-
-            $payload = self::getPayload();
-
-            $result = Role::create($payload);
-            ResponseHelper::created($result, 'Role created');
-         })(),
-
-         // UPDATE ROLE
-         $method === 'PUT' && $pathParts[0] === 'role' && ($pathParts[1] ?? '') === 'update' && isset($pathParts[2]) => (function () use ($pathParts) {
-            self::authenticate();
-            self::authorize('roles.manage');
-
-            $roleId = self::getIdFromPath($pathParts, 2, 'Role ID');
-
-            $payload = self::getPayload();
-
-            $result = Role::update($roleId, $payload);
-            ResponseHelper::success($result, 'Role updated');
-         })(),
-
-         // DELETE ROLE
-         $method === 'DELETE' && $pathParts[0] === 'role' && ($pathParts[1] ?? '') === 'delete' && isset($pathParts[2]) => (function () use ($pathParts) {
-            self::authenticate();
-            self::authorize('roles.manage');
-
-            $roleId = self::getIdFromPath($pathParts, 2, 'Role ID');
-
-            $result = Role::delete($roleId);
-            ResponseHelper::success($result, 'Role deleted');
-         })(),
-
          // VIEW SINGLE ROLE (with full permission tree)
          $method === 'GET' && $pathParts[0] === 'role' && ($pathParts[1] ?? '') === 'view' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
@@ -125,37 +130,6 @@ class RoleRoutes extends BaseRoute
             ResponseHelper::success($roles);
          })(),
 
-         // ASSIGN PERMISSIONS TO ROLE (Replace All)
-         $method === 'POST' && $pathParts[0] === 'role' && ($pathParts[1] ?? '') === 'permissions' && isset($pathParts[2]) => (function () use ($pathParts) {
-            self::authenticate();
-            self::authorize('roles.manage');
-
-            $roleId = self::getIdFromPath($pathParts, 2, 'Role ID');
-
-            $payload = self::getPayload([
-               'permission_ids' => 'required|array'
-            ]);
-
-            $result = Role::assignPermissions($roleId, $payload['permission_ids']);
-            ResponseHelper::success($result, 'Permissions assigned to role');
-         })(),
-
-         // ASSIGN ROLE TO MEMBER
-         $method === 'POST' && $pathParts[0] === 'role' && ($pathParts[1] ?? '') === 'assign' && isset($pathParts[2]) => (function () use ($pathParts) {
-            self::authenticate();
-            self::authorize('roles.manage');
-
-            $memberId = self::getIdFromPath($pathParts, 2, 'Member ID');
-
-            $payload = self::getPayload([
-               'role_id' => 'required|numeric'
-            ]);
-
-               $result = Role::assignToMember((int) $payload['role_id'], [$memberId]);
-            ResponseHelper::success($result, 'Role assigned to member');
-         })(),
-
-         // FALLBACK
          default => ResponseHelper::notFound('Role endpoint not found'),
       };
    }

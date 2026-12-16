@@ -91,7 +91,12 @@ try {
     check('contribution year',fn()=>AliveChMS\Core\Financial\Contribution::getAll(1,10,['fiscal_year_id'=>1])['pagination']['total']==60);
     check('membership lookup paging',fn()=>MembershipType::getAll(2,1)['data'][0]['MshipTypeName']==='Associate'
         && MembershipType::getAll(1,10,['name'=>'full'])['pagination']['total']===1);
-    check('permissions',fn()=>count((new RBACRepository())->getUserPermissions(1))===40);
+    check('permissions',function()use($db){
+        $grants = (new RBACRepository())->getUserPermissions(1);
+        $catalog = $db->query('SELECT PermissionName FROM permission WHERE IsActive=1 ORDER BY PermissionName')->fetchAll(PDO::FETCH_COLUMN);
+        $required = ['reports.view','reports.super_admin','roles.manage','users.manage','audit.view'];
+        return count($catalog) >= 43 && $grants === $catalog && !array_diff($required,$grants);
+    });
     if ($copy !== '') {
         if (in_array('--login', $argv, true)) {
             check('signed-in event lifecycle',function(){

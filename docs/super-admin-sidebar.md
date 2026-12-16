@@ -1,5 +1,49 @@
 # OneChurch Super Admin navigation
 
+## Phase 2 delivery and verification · 16 December 2026
+
+Administration now contains System Users (/users), Roles & Permissions (/users/roles) and Audit Logs (/admin/audit). The implementation supersedes the original integration gaps below.
+
+| Capability | Scope |
+| --- | --- |
+| users.manage | System-wide login directory, account activity, grant, reset, activate, deactivate and revoke. Assignments also require roles.manage. Revocation removes credentials and sessions while preserving the member and church roles. |
+| roles.manage | Role catalog, editor and permission matrix. System roles and the operator's own assigned roles are protected. Only held permissions can be delegated. |
+| audit.view | System-wide audit history filtered by account, action, record and inclusive dates. The view omits raw changes and metadata. |
+
+Apply migrations/admin_access.sql after migrations/super_admin_dashboard.sql before deploying PHP and rebuilding the frontend. The migration grants the two new permissions to active system roles holding both roles.manage and reports.super_admin. Check any custom role mappings separately. Fresh demo seeding includes both permissions. Refresh sessions after migration.
+
+The audit log records successful sign-ins and administrative changes going forward. Existing activity is not backfilled. An account history shows actions by that account. Select a record in Audit Logs to see actions concerning that record.
+
+### Local checks
+
+Run only against the development demo with the original seeded records.
+
+~~~powershell
+C:/xampp/php/php.exe scripts/check-phase1.php
+C:/xampp/php/php.exe scripts/check-administration.php
+./scripts/check-phase1-api.ps1 -TestTemporaryRole
+Set-Location frontend
+npm.cmd run type-check
+./node_modules/.bin/vitest.cmd run
+~~~
+
+- 18 read-only regression checks, 18 administration transaction checks, 36 authenticated API checks and 15 frontend tests passed. The TypeScript check and production build passed.
+- Account writes and password changes were exercised inside a rolled-back transaction. Automatic ID counters can advance. The optional HTTP test creates and removes its own unique unassigned role. The sign-in and role audit records remain. Final demo counts were one account, four roles and 43 grants, matching the seed catalog.
+- Browser checks covered user activity, eligible member search, the protected Administrator matrix, role creation dialog, audit filters, record drill-down, mobile layout, refresh and logout. No other dashboard layouts were implemented.
+
+## Phase 1 delivery and verification · 16 December 2026
+
+The inventory below records the original plan. Phase 1 now exposes 11 canonical destinations. The seeded Administrator received reports.super_admin for the existing branch-scoped overview. This capability controls both Vue and PHP access. Administration navigation uses roles.manage. Existing roles retain their names. No other role received the overview grant.
+
+Apply migrations/super_admin_dashboard.sql before deploying the new PHP and frontend together. On a non-demo installation explicitly select the intended full-access role using @overview_role_id in the same database session. Verify the grant before rollout. Fresh demo seeding collects the new capability automatically. Existing sessions need refreshed permissions.
+
+- Applied the migration twice to the local demo. Administrator increased from 40 to 41 permissions with one overview grant. The other three roles remained unchanged.
+- Ran scripts/check-phase1-api.ps1 against the seeded site, including session refresh and logout. Ran the frontend type checker, production build and 12 tests in frontend/src/test/sidebar.spec.ts. Restricted permissions were simulated in router tests.
+- Opened all 11 destinations. Verified both dashboard shortcuts, three directory aliases, member create/detail/edit navigation, edit-page reload, keyboard activation while collapsed and drawer navigation at 390px. No record edits were submitted.
+- A rapid page sequence initially caused HTTP 429 on session refresh. AuthRoutes now counts authentication separately from ordinary page requests with the same authentication limit. The seeded refresh and browser reload passed after the change.
+- Phase 2 still needs the user and permissions APIs. The two Administration pages open but fail to populate users, permissions and the permission matrix.
+- Finance follow-up: the Expenses page showed zero records. The fiscal-year API returned 16. ExpenseListView expects nested data.data, whereas ExpenseRoutes uses top-level data and pagination. Reconcile the service, fields and display totals during finance work.
+
 ## Scope and evidence
 
 This is the proposed full-access workspace. Finish and verify it before designing dashboards for other roles. This inventory compares the 34 Vue view files, router and aliases, layout, sidebar component, services, PHP dispatcher and 25 route files with the root alive_chms.sql and scripts/seed-demo.php. It describes code coverage. A registered handler or mounted page still needs a seeded workflow test.

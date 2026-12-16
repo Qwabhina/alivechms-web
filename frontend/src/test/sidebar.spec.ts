@@ -14,7 +14,7 @@ describe('Super Admin navigation', () => {
     const links = menu.flatMap(item => item.children ?? [item])
     expect(links.map(item => item.to)).toEqual([
       '/dashboard', '/members', '/members/directory', '/families', '/groups', '/events',
-      '/finance/contributions', '/finance/expenses', '/users', '/users/roles', '/settings',
+      '/finance/contributions', '/finance/expenses', '/users', '/users/roles', '/admin/audit', '/settings',
     ])
     for (const item of links) {
       const route = router.resolve(item.to!)
@@ -36,6 +36,12 @@ describe('Super Admin navigation', () => {
       }
     })
   }
+
+  it.each([['users.manage','/users'], ['roles.manage','/users/roles'], ['audit.view','/admin/audit']])(
+    'isolates %s from the other administration links', (permission, path) => {
+      expect(sidebarItems(router, k => k === permission).map(item => item.to)).toEqual([path])
+    },
+  )
 
   it('filters before grouping and never emits empty sections', () => {
     expect(sidebarItems(router, k => ['reports.view', 'roles.view', 'contributions.view'].includes(k))).toEqual([])

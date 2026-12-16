@@ -40,7 +40,7 @@ class AuditRoutes extends BaseRoute
          // SEARCH AUDIT LOGS
          $method === 'GET' && $path === 'audit/search' => (function () {
             self::authenticate();
-            self::authorize('settings.view'); // Audit logs require settings view permission
+            self::authorize('audit.view');
 
             [$page, $limit] = self::getPagination(50, 100);
 
@@ -48,22 +48,38 @@ class AuditRoutes extends BaseRoute
                'user_id',
                'action',
                'entity_type',
+               'entity_id',
                'start_date',
                'end_date'
             ]);
 
+            foreach (['user_id','entity_id'] as $field) {
+               if (isset($filters[$field]) && !preg_match('/^[1-9][0-9]*$/D',(string)$filters[$field])) {
+                  ResponseHelper::error('Account and entity IDs must be positive numbers.');
+               }
+            }
+            foreach (['start_date'=>'date_from','end_date'=>'date_to'] as $key=>$field) {
+               if (isset($filters[$key])) {
+                  $date = DateTimeImmutable::createFromFormat('!Y-m-d', $filters[$key]);
+                  if (!$date || $date->format('Y-m-d') !== $filters[$key]) ResponseHelper::error('Invalid date.');
+                  $filters[$field] = $filters[$key];
+               }
+            }
+            if (isset($filters['date_from'],$filters['date_to']) && $filters['date_from'] > $filters['date_to']) {
+               ResponseHelper::error('Start date must precede end date.');
+            }
             $result = AuditLog::search($filters, $page, $limit);
-            ResponseHelper::paginated($result['data'], $result['pagination']['total'], $page, $limit);
+            ResponseHelper::paginated($result['data'], $result['total'], $page, $limit);
          })(),
 
          // GET ENTITY LOGS
          $method === 'GET' && $pathParts[0] === 'audit' && ($pathParts[1] ?? '') === 'entity' && isset($pathParts[2]) && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.view');
+            self::authorize('audit.view');
 
             $entityType = $pathParts[2];
             $entityId = self::getIdFromPath($pathParts, 3, 'Entity ID');
-            $limit = isset($_GET['limit']) ? min((int)$_GET['limit'], 100) : 50;
+            $limit = isset($_GET['limit']) ? max(1,min((int)$_GET['limit'], 100)) : 50;
 
             $logs = AuditLog::getEntityLogs($entityType, $entityId, $limit);
             ResponseHelper::success(['data' => $logs]);
@@ -72,10 +88,10 @@ class AuditRoutes extends BaseRoute
          // GET USER ACTIVITY
          $method === 'GET' && $pathParts[0] === 'audit' && ($pathParts[1] ?? '') === 'user' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.view');
+            self::authorize('audit.view');
 
             $userId = self::getIdFromPath($pathParts, 2, 'User ID');
-            $limit = isset($_GET['limit']) ? min((int)$_GET['limit'], 100) : 100;
+            $limit = isset($_GET['limit']) ? max(1,min((int)$_GET['limit'], 100)) : 100;
 
             $logs = AuditLog::getUserActivity($userId, $limit);
             ResponseHelper::success(['data' => $logs]);
