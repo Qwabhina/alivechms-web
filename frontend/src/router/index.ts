@@ -334,6 +334,26 @@ const router = createRouter({
           },
         },
 
+        {
+          path: 'finance/approvals', name: 'expense-approvals',
+          component: () => import('@/views/finance/ExpenseListView.vue'),
+          meta: { permission: 'expenses.approve', alsoRequires: 'expenses.view', title: 'Expense Approvals' },
+        },
+        {
+          path: 'finance/budgets', name: 'budgets',
+          component: () => import('@/views/finance/BudgetsView.vue'),
+          meta: { permission: 'budgets.view', title: 'Budgets' },
+        },
+        {
+          path: 'finance/pledges', name: 'pledges',
+          component: () => import('@/views/finance/PledgesView.vue'),
+          meta: { permission: 'pledges.view', title: 'Pledges & Payments' },
+        },
+        {
+          path: 'reports/finance', name: 'finance-reports',
+          component: () => import('@/views/finance/ReportsView.vue'),
+          meta: { permission: 'finances.reports', title: 'Financial Reports' },
+        },
         /* Finance — Expenses */
         {
           path: 'finance/expenses',
@@ -373,7 +393,7 @@ const router = createRouter({
           component: () => import('@/views/finance/ExpenseEditView.vue'),
           meta: {
             sidebarParent: 'expenses',
-            permission: 'expenses.create',
+            permission: 'expenses.edit', alsoRequires: 'expenses.view',
             title: 'Edit Expense',
             icon: Wallet,
           },

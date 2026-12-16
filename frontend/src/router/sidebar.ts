@@ -1,7 +1,7 @@
 import type { Router, RouteLocationResolved } from 'vue-router'
 import type { NavItem } from '@/design-system'
 import {
-  Gauge, UsersRound, Users, Contact, Home, CalendarDays, Wallet,
+  ChartColumn, ClipboardCheck, Calculator, HandCoins, Gauge, UsersRound, Users, Contact, Home, CalendarDays, Wallet,
   PiggyBank, Receipt, UserCog, Shield, Settings, ScrollText, Building2, CalendarRange, ListTree,
 } from '@lucide/vue'
 
@@ -26,6 +26,12 @@ const sections: Section[] = [
   { label: 'Finance', icon: Wallet, links: [
     { name: 'contributions', label: 'Contributions', icon: PiggyBank },
     { name: 'expenses', label: 'Expenses', icon: Receipt },
+    { name: 'expense-approvals', label: 'Expense Approvals', icon: ClipboardCheck },
+    { name: 'budgets', label: 'Budgets', icon: Calculator },
+    { name: 'pledges', label: 'Pledges & Payments', icon: HandCoins },
+  ] },
+  { label: 'Reports', icon: ChartColumn, links: [
+    { name: 'finance-reports', label: 'Financial Reports', icon: ChartColumn },
   ] },
   { label: 'Administration', icon: UserCog, links: [
     { name: 'users', label: 'System Users', icon: UserCog },
@@ -47,7 +53,7 @@ export function sidebarItems(router: Router, allowed: (permission: string) => bo
     const children: NavItem[] = []
     for (const link of links) {
       const { path, meta } = router.resolve({ name: link.name })
-      if (meta.permission && allowed(meta.permission)) {
+      if (meta.permission && allowed(meta.permission) && (!meta.alsoRequires || allowed(String(meta.alsoRequires)))) {
         children.push({ label: link.label, icon: link.icon, to: path })
       }
     }

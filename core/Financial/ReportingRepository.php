@@ -101,7 +101,7 @@ class ReportingRepository
          "SELECT bi.ItemName AS name, bi.Amount AS total
           FROM budget_item bi
           JOIN church_budget cb ON bi.BudgetID = cb.BudgetID
-          WHERE cb.FiscalYearID = :fy AND cb.BudgetStatus = 'Approved'
+          WHERE cb.FiscalYearID = :fy AND cb.BudgetStatus = 'Approved' AND bi.CategoryType='Expense'
           ORDER BY bi.Amount DESC",
          [':fy' => $fiscalYearId]
       );

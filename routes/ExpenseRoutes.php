@@ -31,6 +31,7 @@ declare(strict_types=1);
 require_once __DIR__ . "/../vendor/autoload.php";
 
 use AliveChMS\Core\Financial\Expense;
+use AliveChMS\Core\Financial\FinanceOptions;
 use AliveChMS\Core\System\BaseRoute;
 use AliveChMS\Core\System\ORM;
 use AliveChMS\Core\System\ResponseHelper;
@@ -41,6 +42,12 @@ class ExpenseRoutes extends BaseRoute
    {
       // Get route variables from global scope
       global $method, $path, $pathParts;
+      self::disableCache();
+      if ($method==='GET' && ($pathParts[1] ?? '')==='options') {
+         self::authenticate();
+         self::authorize(($_GET['mode'] ?? '')==='create'?'expenses.create':'expenses.view');
+         ResponseHelper::success(FinanceOptions::get('expense'));
+      }
 
       self::rateLimit(maxAttempts: 60, windowSeconds: 60);
 
@@ -59,7 +66,7 @@ class ExpenseRoutes extends BaseRoute
          // UPDATE EXPENSE
          $method === 'PUT' && $pathParts[0] === 'expense' && ($pathParts[1] ?? '') === 'update' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('expenses.create');
+            self::authorize('expenses.edit');
 
             $expenseId = self::getIdFromPath($pathParts, 2, 'Expense ID');
             $payload = self::getPayload();
@@ -111,12 +118,11 @@ class ExpenseRoutes extends BaseRoute
             if (!empty($filters['fiscal_year_id'])) {
                $orm = new ORM();
                $fiscalYear = $orm->getWhere('fiscal_year', [
-                  'FiscalYearID' => $filters['fiscal_year_id'],
-                  'Status' => 'Active'
+                  'FiscalYearID' => $filters['fiscal_year_id']
                ]);
 
                if (empty($fiscalYear)) {
-                  ResponseHelper::error('Invalid or inactive fiscal year', 400);
+                  ResponseHelper::error('Invalid fiscal year', 400);
                }
             }
 
@@ -151,12 +157,11 @@ class ExpenseRoutes extends BaseRoute
             if ($fiscalYearId !== null) {
                $orm = new ORM();
                $fiscalYear = $orm->getWhere('fiscal_year', [
-                  'FiscalYearID' => $fiscalYearId,
-                  'Status' => 'Active'
+                  'FiscalYearID' => $fiscalYearId
                ]);
 
                if (empty($fiscalYear)) {
-                  ResponseHelper::error('Invalid or inactive fiscal year', 400);
+                  ResponseHelper::error('Invalid fiscal year', 400);
                }
             }
 
@@ -187,7 +192,7 @@ class ExpenseRoutes extends BaseRoute
          // CANCEL PENDING EXPENSE
          $method === 'POST' && $pathParts[0] === 'expense' && ($pathParts[1] ?? '') === 'cancel' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('expenses.create');
+            self::authorize('expenses.edit');
 
             $expenseId = self::getIdFromPath($pathParts, 2, 'Expense ID');
 
@@ -202,7 +207,7 @@ class ExpenseRoutes extends BaseRoute
          // UPLOAD PROOF FILE
          $method === 'POST' && $pathParts[0] === 'expense' && ($pathParts[1] ?? '') === 'upload-proof' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('expenses.create');
+            self::authorize('expenses.edit');
 
             $expenseId = self::getIdFromPath($pathParts, 2, 'Expense ID');
 
@@ -217,7 +222,7 @@ class ExpenseRoutes extends BaseRoute
          // DELETE PROOF FILE
          $method === 'DELETE' && $pathParts[0] === 'expense' && ($pathParts[1] ?? '') === 'delete-proof' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('expenses.create');
+            self::authorize('expenses.edit');
 
             $expenseId = self::getIdFromPath($pathParts, 2, 'Expense ID');
 

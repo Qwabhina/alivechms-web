@@ -30,7 +30,7 @@ class ExpenseStats
        } else {
           $fy = $this->orm->runQuery(
              "SELECT FiscalYearID, FiscalYearName, StartDate, EndDate, Status 
-              FROM fiscal_year WHERE Status = 'Active' LIMIT 1"
+              FROM fiscal_year WHERE Status = 'Active' ORDER BY FiscalYearID LIMIT 1"
           );
        }
 
@@ -39,7 +39,7 @@ class ExpenseStats
        $fiscalYearName = $fiscalYear['FiscalYearName'] ?? 'All Time';
        $fyStatus = $fiscalYear['Status'] ?? 'Unknown';
 
-       $fyCondition = $fyId ? "AND e.FiscalYearID = :fy_id" : "";
+       $fyCondition = "AND e.Deleted=0".($fyId ? " AND e.FiscalYearID = :fy_id" : "");
        $fyParams = $fyId ? [':fy_id' => $fyId] : [];
 
        // Total expenses
@@ -59,14 +59,14 @@ class ExpenseStats
        // Pending
        $pendingResult = $this->orm->runQuery(
           "SELECT COALESCE(SUM(ExpAmount), 0) AS total, COUNT(*) AS count
-           FROM expense e WHERE ApprovalStatus = 'Pending' $fyCondition",
+           FROM expense e WHERE ApprovalStatus IN ('Pending','Pending Approval') $fyCondition",
           $fyParams
        )[0];
 
        // Declined
        $declinedResult = $this->orm->runQuery(
           "SELECT COALESCE(SUM(ExpAmount), 0) AS total, COUNT(*) AS count
-           FROM expense e WHERE ApprovalStatus = 'Declined' $fyCondition",
+           FROM expense e WHERE ApprovalStatus IN ('Declined','Rejected') $fyCondition",
           $fyParams
        )[0];
 

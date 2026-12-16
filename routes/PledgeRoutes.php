@@ -28,6 +28,7 @@ declare(strict_types=1);
 require_once __DIR__ . "/../vendor/autoload.php";
 use AliveChMS\Core\Financial\Pledge;
 use AliveChMS\Core\Financial\PledgeType;
+use AliveChMS\Core\Financial\FinanceOptions;
 use AliveChMS\Core\System\BaseRoute;
 use AliveChMS\Core\System\ResponseHelper;
 
@@ -36,6 +37,17 @@ class PledgeRoutes extends BaseRoute
    public static function handle(): void
    {
       global $method, $path, $pathParts;
+      self::disableCache();
+      if ($method==='GET' && ($pathParts[1] ?? '')==='options') {
+         self::authenticate();
+         self::authorize('pledges.view');
+         ResponseHelper::success(FinanceOptions::get('pledge'));
+      }
+      if ($method==='GET' && ($pathParts[1] ?? '')==='members') {
+         self::authenticate();
+         self::authorize('pledges.create');
+         ResponseHelper::success(FinanceOptions::members((int)($_GET['year'] ?? 0),trim($_GET['q'] ?? '')));
+      }
 
       self::rateLimit(maxAttempts: 60, windowSeconds: 60);
 

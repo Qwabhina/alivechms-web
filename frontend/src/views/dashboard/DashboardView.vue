@@ -245,7 +245,10 @@ onMounted(async () => {
       <ChCard shadow="sm">
         <template #header>
           <span class="card-title">Finance Overview</span>
-          <ChButton variant="ghost" size="sm" @click="router.push('/finance/contributions')">
+          <ChButton v-if="auth.hasPermission('finances.reports')" variant="ghost" size="sm" @click="router.push('/reports/finance')">
+              Financial reports
+            </ChButton>
+            <ChButton v-else-if="auth.hasPermission('finances.view')" variant="ghost" size="sm" @click="router.push('/finance/contributions')">
             View contributions
           </ChButton>
         </template>

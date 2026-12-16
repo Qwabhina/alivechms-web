@@ -65,7 +65,6 @@ class BudgetRepository
                 ['table' => 'fiscal_year f',  'on' => 'b.FiscalYearID = f.FiscalYearID'],
                 ['table' => 'branch br',      'on' => 'b.BranchID = br.BranchID'],
                 ['table' => 'churchmember c', 'on' => 'b.CreatedBy = c.MbrID', 'type' => 'LEFT'],
-                ['table' => 'churchmember a', 'on' => 'b.ApprovedBy = a.MbrID', 'type' => 'LEFT']
             ],
             fields: [
                 'b.*',
@@ -73,8 +72,6 @@ class BudgetRepository
                 'br.BranchName',
                 'c.MbrFirstName AS CreatorFirstName',
                 'c.MbrFamilyName AS CreatorFamilyName',
-                'a.MbrFirstName AS ApproverFirstName',
-                'a.MbrFamilyName AS ApproverFamilyName'
             ],
             conditions: ['b.BudgetID' => ':id'],
             params: [':id' => $id]
@@ -121,22 +118,15 @@ class BudgetRepository
             ],
             conditions: $conditions,
             params: $params,
-            orderBy: ['b.CreatedAt' => 'DESC'],
+            orderBy: ['b.CreatedAt' => 'DESC','b.BudgetID'=>'DESC'],
             limit: $limit,
             offset: $offset
         );
 
-        // Calculate total count
-        // $whereSql = ["Deleted = 0"];
-        // foreach ($conditions as $k => $v) {
-        // if ($k === 'b.Deleted') continue;
-        //     $col = str_replace('b.', '', $k);
-        //     $whereSql[] = "$col = $v";
-        // }
-        // $whereClause = "WHERE " . implode(' AND ', $whereSql);
-
+        $where = [];
+        foreach ($conditions as $key=>$param) $where[]="$key=$param";
         $total = $this->orm->runQuery(
-            "SELECT COUNT(*) AS total FROM church_budget",
+            "SELECT COUNT(*) AS total FROM church_budget b".($where?' WHERE '.implode(' AND ',$where):''),
             $params
         )[0]['total'];
 
@@ -163,6 +153,12 @@ class BudgetRepository
     public function deleteItem(int $itemId): void
     {
         $this->orm->delete('budget_item', ['ItemID' => $itemId]);
+    }
+
+    public function history(int $id): array
+    {
+        return $this->orm->runQuery("SELECT a.*, CONCAT(m.MbrFirstName,' ',m.MbrFamilyName) Reviewer
+            FROM budget_approval a JOIN churchmember m ON a.ApprovedBy=m.MbrID WHERE BudgetID=:id ORDER BY ApprovalID DESC",[':id'=>$id]);
     }
 
     public function getItems(int $budgetId): array

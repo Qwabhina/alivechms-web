@@ -14,7 +14,8 @@ describe('Super Admin navigation', () => {
     const links = menu.flatMap(item => item.children ?? [item])
     expect(links.map(item => item.to)).toEqual([
       '/dashboard', '/members', '/members/directory', '/families', '/groups', '/events',
-      '/finance/contributions', '/finance/expenses', '/users', '/users/roles', '/admin/audit', '/settings',
+      '/finance/contributions', '/finance/expenses', '/finance/approvals',
+      '/finance/budgets', '/finance/pledges', '/reports/finance', '/users', '/users/roles', '/admin/audit', '/settings',
       '/settings/branches', '/settings/fiscal-years', '/settings/lookups',
     ])
     for (const item of links) {
@@ -22,6 +23,16 @@ describe('Super Admin navigation', () => {
       expect(activeSidebarPath(router, route)).toBe(item.to)
     }
   })
+
+  it('requires both expense access and review authority for the queue', () => {
+    expect(sidebarItems(router, k => k === 'expenses.approve')).toEqual([])
+    expect(sidebarItems(router, k => k.startsWith('expenses.'))[0]?.children?.map(i=>i.to))
+      .toEqual(['/finance/expenses','/finance/approvals'])
+  })
+
+  it.each([['budgets.view','/finance/budgets'],['pledges.view','/finance/pledges'],['finances.reports','/reports/finance']])(
+    'isolates %s', (key,path) => expect(sidebarItems(router,k=>k===key).map(i=>i.to)).toEqual([path]),
+  )
 
   it.each(['groups', 'families', 'events'])('preserves %s bookmarks', name => {
     const route = router.resolve('/' + name + '/directory')

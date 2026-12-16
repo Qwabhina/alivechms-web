@@ -1,5 +1,20 @@
 # OneChurch Super Admin navigation
 
+## Phase 4 delivery and verification · 16 December 2026
+
+Finance now contains Contributions, Expenses, Expense Approvals (/finance/approvals), Budgets (/finance/budgets) and Pledges & Payments (/finance/pledges). Financial Reports (/reports/finance) is the first Reports destination. A section with one visible child appears as a single link.
+
+- Expenses use top-level paginated rows, an explicit branch fiscal year, server filters and separate yearly statistics. The pending queue requires both expenses.view and expenses.approve. Only pending requests can be edited, removed or reviewed. A review stores the member, decision, timestamp and comments.
+- Budgets start with at least one line. Draft changes recalculate totals. Submission freezes lines. Approval and rejection both produce history. Budget comparisons use only approved expense lines.
+- Pledges use the selected branch’s members. Payments reduce outstanding amounts, with automatic fulfillment and an optional one-to-one link to a matching contribution. A standalone payment does not post contribution income. Each workflow uses an active fiscal year, row locks and transactional audit entries.
+- Reports cover income, expense budgets versus actuals, expenses, contributions and pledge commitments, and an operating summary. The legacy balance-sheet endpoint maps income and spending to accounting labels. The UI explicitly identifies these as activity figures. A complete balance sheet still requires ledger balances for assets, liabilities and equity.
+
+### Deployment and verification
+
+After earlier migrations run `C:/xampp/php/php.exe migrations/finance_permissions.php`, rebuild the frontend and refresh sign-ins. The demo seed and migration share the catalog. Finance now has 19 permissions out of 63. Existing finances.view roles receive budgets.view and finances.reports on first creation. Only active system roles with reports.super_admin receive all new actions automatically. Grant budgets.create, budgets.edit, budgets.submit and budgets.approve individually. Pending expense editing uses expenses.edit. Assign the corresponding view grants to use each screen.
+
+Run the Phase 3 PHP suites below plus `C:/xampp/php/php.exe scripts/check-finance.php`, `./scripts/check-phase1-api.ps1` and frontend type checking, tests and build. The finance suite requires the local demo marker and rolls back all workflow changes. The API suite checks live reads and rejected invalid writes. The seeded Adenta fiscal year has 16 requests, three pending, GHS 8,295 contributed, GHS 3,210 approved spending, GHS 5,085 net income, GHS 20,790 remaining expense budget and GHS 1,545 outstanding pledges.
+
 ## Phase 3 delivery and verification · 16 December 2026
 
 Settings contains General Settings, Branches (/settings/branches), Fiscal Years (/settings/fiscal-years) and Reference Data (/settings/lookups). Contributions and Expenses link to the single Fiscal Years screen.

@@ -25,7 +25,7 @@ export function registerGuards(router: Router) {
 
     if (!auth.isAuthenticated) return
 
-    const denied = to.meta.permission && !auth.hasPermission(to.meta.permission)
+    const denied = [to.meta.permission, to.meta.alsoRequires].some(key => key && !auth.hasPermission(String(key)))
     if (denied || to.name === 'login' || to.name === 'no-access') {
       const target = landingPath(router, auth.hasPermission)
       if (target !== to.path) return { path: target, replace: true }

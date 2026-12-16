@@ -109,7 +109,7 @@ try {
         preg_match_all("~(?:authorize\(\s*|permission:\s*)['\"]([\w.-]+)['\"]~",file_get_contents($file),$matches);
         foreach ($matches[1] as $p) $perms[$p]=true;
     }
-    $perms += \AliveChMS\Core\Identity\PermissionCatalog::SETTINGS;
+    $perms += \AliveChMS\Core\Identity\PermissionCatalog::SETTINGS + \AliveChMS\Core\Identity\PermissionCatalog::FINANCE;
     ksort($perms);
     $categories=[];
     foreach (array_keys($perms) as $i=>$p) {

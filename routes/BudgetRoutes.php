@@ -25,6 +25,7 @@ declare(strict_types=1);
 require_once __DIR__ . "/../vendor/autoload.php";
 
 use AliveChMS\Core\Financial\Budget;
+use AliveChMS\Core\Financial\FinanceOptions;
 use AliveChMS\Core\System\BaseRoute;
 use AliveChMS\Core\System\ResponseHelper;
 
@@ -34,6 +35,12 @@ class BudgetRoutes extends BaseRoute
    {
       // Get route variables from global scope
       global $method, $path, $pathParts;
+      self::disableCache();
+      if ($method==='GET' && ($pathParts[1] ?? '')==='options') {
+         self::authenticate();
+         self::authorize('budgets.view');
+         ResponseHelper::success(FinanceOptions::get('budget'));
+      }
 
       self::rateLimit(maxAttempts: 60, windowSeconds: 60);
 
@@ -41,7 +48,7 @@ class BudgetRoutes extends BaseRoute
          // CREATE BUDGET (with items)
          $method === 'POST' && $path === 'budget/create' => (function () {
             self::authenticate();
-            self::authorize('finances.view');
+            self::authorize('budgets.create');
 
             $payload = self::getPayload();
 
@@ -52,7 +59,7 @@ class BudgetRoutes extends BaseRoute
          // UPDATE BUDGET (title/description only, draft state)
          $method === 'PUT' && $pathParts[0] === 'budget' && ($pathParts[1] ?? '') === 'update' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('finances.view');
+            self::authorize('budgets.edit');
 
             $budgetId = self::getIdFromPath($pathParts, 2, 'Budget ID');
 
@@ -65,7 +72,7 @@ class BudgetRoutes extends BaseRoute
          // SUBMIT BUDGET FOR APPROVAL
          $method === 'PUT' && $pathParts[0] === 'budget' && ($pathParts[1] ?? '') === 'submit' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('finances.view');
+            self::authorize('budgets.submit');
 
             $budgetId = self::getIdFromPath($pathParts, 2, 'Budget ID');
 
@@ -76,7 +83,7 @@ class BudgetRoutes extends BaseRoute
          // REVIEW BUDGET (Approve/Reject)
          $method === 'POST' && $pathParts[0] === 'budget' && ($pathParts[1] ?? '') === 'review' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('finances.view');
+            self::authorize('budgets.approve');
 
             $budgetId = self::getIdFromPath($pathParts, 2, 'Budget ID');
 
@@ -96,7 +103,7 @@ class BudgetRoutes extends BaseRoute
          // VIEW SINGLE BUDGET (with items)
          $method === 'GET' && $pathParts[0] === 'budget' && ($pathParts[1] ?? '') === 'view' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('finances.view');
+            self::authorize('budgets.view');
 
             $budgetId = self::getIdFromPath($pathParts, 2, 'Budget ID');
 
@@ -107,7 +114,7 @@ class BudgetRoutes extends BaseRoute
          // LIST ALL BUDGETS (Paginated + Filtered)
          $method === 'GET' && $path === 'budget/all' => (function () {
             self::authenticate();
-            self::authorize('finances.view');
+            self::authorize('budgets.view');
 
             [$page, $limit] = self::getPagination(10, 100);
 
@@ -120,7 +127,7 @@ class BudgetRoutes extends BaseRoute
          // ADD BUDGET ITEM
          $method === 'POST' && $pathParts[0] === 'budget' && ($pathParts[1] ?? '') === 'item' && ($pathParts[2] ?? '') === 'add' && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('finances.view');
+            self::authorize('budgets.edit');
 
             $budgetId = self::getIdFromPath($pathParts, 3, 'Budget ID');
 
@@ -133,7 +140,7 @@ class BudgetRoutes extends BaseRoute
          // UPDATE BUDGET ITEM
          $method === 'PUT' && $pathParts[0] === 'budget' && ($pathParts[1] ?? '') === 'item' && ($pathParts[2] ?? '') === 'update' && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('finances.view');
+            self::authorize('budgets.edit');
 
                $budgetId = self::getIdFromPath($pathParts, 3, 'Budget ID');
                $itemId = self::getIdFromPath($pathParts, 4, 'Item ID');
@@ -147,7 +154,7 @@ class BudgetRoutes extends BaseRoute
          // DELETE BUDGET ITEM
          $method === 'DELETE' && $pathParts[0] === 'budget' && ($pathParts[1] ?? '') === 'item' && ($pathParts[2] ?? '') === 'delete' && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('finances.view');
+            self::authorize('budgets.edit');
 
                $budgetId = self::getIdFromPath($pathParts, 3, 'Budget ID');
                $itemId = self::getIdFromPath($pathParts, 4, 'Item ID');

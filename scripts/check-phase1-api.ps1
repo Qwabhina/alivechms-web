@@ -1,6 +1,7 @@
 #requires -Version 7.0
 param([switch]$TestTemporaryRole, [switch]$TestTemporarySettings)
 # Run from a private terminal. Only the local demo host is used.
+$ProgressPreference = 'SilentlyContinue'
 $ErrorActionPreference = 'Stop'
 $base = 'http://www.onechurch.com/'
 $addresses = [Net.Dns]::GetHostAddresses('www.onechurch.com')
@@ -19,7 +20,7 @@ if (!$login.data.access_token) { throw 'Login failed' }
 $headers = @{Authorization="Bearer $($login.data.access_token)"}
 $failed = 0
 try {
-    $required = 'reports.super_admin','users.manage','audit.view','members.view','members.edit','members.create','groups.view','groups.manage','events.view','finances.view','expenses.view','roles.manage','settings.view','branches.view','fiscal_years.view','reference_data.view'
+    $required = 'reports.super_admin','users.manage','audit.view','members.view','members.edit','members.create','groups.view','groups.manage','events.view','finances.view','expenses.view','expenses.edit','expenses.approve','budgets.create','budgets.edit','budgets.view','budgets.submit','budgets.approve','pledges.view','pledges.record_payment','finances.reports','roles.manage','settings.view','branches.view','fiscal_years.view','reference_data.view'
     foreach ($grant in $required) {
         if ($grant -notin $login.data.user.permissions) { throw "Seeded sidebar missing $grant" }
     }
@@ -37,7 +38,7 @@ try {
      'user/roles/1' = { $j.data.roles[0].RoleName -eq 'Administrator' }
      'user/activity-log/1' = { $j.data.data.Count -ge 1 }
      'role/catalog' = { $j.data.Count -ge 4 }
-     'permission/all' = { 'audit.view' -in $j.data.name -and @($j.data | Where-Object category -eq 'Settings').Count -eq 16 -and @($j.data | Where-Object category -eq 'Finance').Count -ge 13 }
+     'permission/all' = { 'audit.view' -in $j.data.name -and @($j.data | Where-Object category -eq 'Settings').Count -eq 16 -and @($j.data | Where-Object category -eq 'Finance').Count -ge 19 }
      'permission/matrix' = { ($j.data | Where-Object { $_.role.name -eq 'Administrator' }).permissions.'reports.super_admin' }
      'audit/search?entity_type=Authentication&entity_id=1&limit=1' = { $j.pagination.total -ge 1 -and $j.data[0].action -eq 'LOGIN_SUCCESS' }
      'audit/user/1' = { $j.data.data.Count -gt 0 }
@@ -50,6 +51,24 @@ try {
      'event/all?search=Workshop' = { $j.pagination.total -eq 2 }
      'group/all?name=Choir' = { $j.pagination.total -eq 2 -and $j.data[0].TotalMembers -eq 8 }
      'group/all?type_id=999' = { $j.pagination.total -eq 0 }
+     'expense/options' = { $j.data.categories.Count -ge 4 }
+     'expense/view/2' = { $j.data.ExpenseStatus -eq 'Pending' -and [decimal]$j.data.ExpenseAmount -eq 140 }
+     'expense/all?fiscal_year_id=1&status=Pending' = { $j.pagination.total -eq 3 }
+     'expense/all?fiscal_year_id=2&search=Electricity' = { $j.pagination.total -eq 4 }
+     'expense/all?fiscal_year_id=3' = { $j.pagination.total -eq 0 }
+     'budget/options' = { $j.data.categories.Count -ge 4 }
+     'budget/all?fiscal_year_id=2' = { $j.pagination.total -eq 1 -and $j.data[0].BudgetID -eq 2 }
+     'budget/view/1' = { $j.data.items.Count -eq 4 -and [decimal]$j.data.TotalAmount -eq 24000 }
+     'pledge/options' = { $j.data.categories.Count -gt 0 }
+     'pledge/members?year=2' = { $j.data.Count -eq 16 }
+     'pledge/all?fiscal_year_id=1' = { $j.pagination.total -eq 4 }
+     'pledge/stats?fiscal_year_id=1' = { $j.data.outstanding_amount -eq 1545 }
+     'pledge/view/1' = { $j.data.payments.Count -eq 1 -and $j.data.balance -eq 450 }
+     'finance/options' = { $j.data.years.Count -ge 4 }
+     'finance/income-statement/1' = { $j.data.totals.net -eq 5085 }
+     'finance/balance-sheet/1' = { $j.data.totals.equity -eq 5085 }
+     'finance/contribution-summary/1' = { $j.data.totals.contributions -eq 8295 -and $j.data.totals.pledges -eq 2000 }
+     'finance/income-statement/3' = { $j.data.totals.net -eq 0 }
      'expense/all?fiscal_year_id=1' = { $j.pagination.total -eq 16 }
      'expense/stats?fiscal_year_id=1' = { $j.data.approved_total -eq 3210 }
      'finance/budget-vs-actual/1' = { $j.data.totals.budget -eq 24000 -and $j.data.totals.actual -eq 3210 }
@@ -65,6 +84,19 @@ try {
     foreach($path in $cases.Keys){
       $j=Invoke-RestMethod -SkipHttpErrorCheck @opts ($base+$path) -Headers $headers -WebSession $web -StatusCodeVariable code
       if($code -eq 200 -and $j -isnot [string] -and (& $cases[$path])){"PASS $path"}else{"FAIL $path $code $($j.message)"; $failed++}
+    }
+    foreach ($test in @(
+        @('Post','expense/review/2147483647',@{action='approve';remarks='Missing record'}),
+        @('Post','budget/review/2147483647',@{action='reject';remarks='Missing record'}),
+        @('Put','budget/submit/2147483647',@{}),
+        @('Post','pledge/payment/2147483647',@{amount='1.00';payment_date='2026-01-01'}),
+        @('Post','expense/create',@{amount='0';title='Invalid amount';fiscal_year_id=1;category_id=1;expense_date='2026-01-01'}),
+        @('Post','budget/create',@{items=@();fiscal_year_id=1}),
+        @('Post','pledge/create',@{amount='-1';fiscal_year_id=1})
+    )) {
+        $result=Invoke-WebRequest @opts ($base+$test[1]) -Headers $headers -WebSession $web -Method $test[0] -ContentType application/json -Body ($test[2] | ConvertTo-Json -Compress) -SkipHttpErrorCheck
+        if ($result.StatusCode -ne 422) { throw "Unexpected validation response for $($test[1]) $($result.StatusCode)" }
+        "PASS validation $($test[1])"
     }
     if ($TestTemporarySettings) {
         function Invoke-SettingsTestRequest($path, $method='Get', $payload=$null) {

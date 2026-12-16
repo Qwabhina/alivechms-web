@@ -1,36 +1,12 @@
 <?php
 
-/**
- * Financial Reporting API Routes – v1
- *
- * Exposes powerful, real-time financial intelligence for church leadership:
- *
- * Available Reports:
- * • Income Statement – Full breakdown of income sources vs expenses
- * • Budget vs Actual – Compare approved budgets against real expenditure
- * • Expense Summary – Top spending categories with transaction counts
- * • Contribution Summary – Giving breakdown by contribution type
- * • Balance Sheet – Simple net financial position (cash in hand)
- *
- * All reports are:
- * • Fiscal-year scoped (strict)
- * • Optionally date-range filtered
- * • Branch-aware (respects user context)
- * • Fully permission-controlled
- * • Formatted with proper currency rounding
- *
- * Ideal for treasurer reports, board meetings, and annual audits.
- *
- * @package  AliveChMS\Routes
- * @version  1.0.0
- * @author   Benjamin Ebo Yankson
- * @since    2025-November
- */
+/** Whole fiscal year reports. The balance-sheet endpoint is an operating summary only. */
 
 declare(strict_types=1);
 
 require_once __DIR__ . "/../vendor/autoload.php";
 
+use AliveChMS\Core\Financial\FinanceOptions;
 use AliveChMS\Core\System\BaseRoute;
 use AliveChMS\Core\Financial\Finance;
 use AliveChMS\Core\System\ResponseHelper;
@@ -41,10 +17,16 @@ class FinanceRoutes extends BaseRoute
    {
       // Get route variables from global scope
       global $method, $path, $pathParts;
+      self::disableCache();
+      if ($method==='GET' && ($pathParts[1] ?? '')==='options') {
+         self::authenticate();
+         self::authorize('finances.reports');
+         ResponseHelper::success(FinanceOptions::get('finance'));
+      }
 
       self::rateLimit(maxAttempts: 60, windowSeconds: 60);
       self::authenticate();
-      self::authorize('finances.view');
+      self::authorize('finances.reports');
 
       // Extract common parameters
       $fiscalYearId = $pathParts[2] ?? null;
@@ -52,7 +34,7 @@ class FinanceRoutes extends BaseRoute
       $dateTo       = $_GET['date_to'] ?? null;
 
       // Validate Fiscal Year ID presence and format
-      if (!$fiscalYearId || !is_numeric($fiscalYearId)) {
+      if (!$fiscalYearId || !ctype_digit((string)$fiscalYearId) || !in_array((int)$fiscalYearId,array_column(FinanceOptions::get('finance')['years'],'FiscalYearID'))) {
          ResponseHelper::error('Fiscal Year ID is required in URL (e.g., /finance/income-statement/5)', 400);
       }
 

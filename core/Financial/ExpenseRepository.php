@@ -56,7 +56,7 @@ class ExpenseRepository
                     r.MbrFirstName AS RequesterFirstName,
                     r.MbrFamilyName AS RequesterFamilyName,
                     ea.ApproverID,
-                    ea.ApprovalStatus,
+
                     ea.ApprovalComments AS ApprovalRemarks,
                     ea.ApprovedAt AS ApprovedAt,
                     a.MbrFirstName AS ApproverFirstName,
@@ -68,7 +68,7 @@ class ExpenseRepository
              LEFT JOIN churchmember r ON e.RequestedBy = r.MbrID
              LEFT JOIN expense_approval ea ON e.ExpID = ea.ExpID
              LEFT JOIN churchmember a ON ea.ApproverID = a.MbrID
-             WHERE e.ExpID = :id",
+             WHERE e.ExpID = :id AND e.Deleted=0 ORDER BY ea.ApprovalID DESC LIMIT 1",
             [':id' => $id]
         );
 
@@ -92,7 +92,9 @@ class ExpenseRepository
             $where[] = 'e.ExpCategoryID = :cat';
             $params[':cat'] = (int)$filters['category_id'];
         }
-        if (!empty($filters['status'])) {
+        if (($filters['status'] ?? '')==='Pending') {
+            $where[] = "e.ApprovalStatus IN ('Pending','Pending Approval')";
+        } elseif (!empty($filters['status'])) {
             $where[] = 'e.ApprovalStatus = :status';
             $params[':status'] = $filters['status'];
         }
@@ -105,6 +107,10 @@ class ExpenseRepository
             $params[':end'] = $filters['end_date'];
         }
 
+        if (!empty($filters['search'])) {
+            $where[] = "CONCAT_WS(' ',e.ExpTitle,e.ExpDescription) LIKE :search";
+            $params[':search']='%'.$filters['search'].'%';
+        }
         $whereClause = 'WHERE ' . implode(' AND ', $where);
 
         $sql = "SELECT e.ExpID, e.ExpTitle, e.ExpDescription, e.ExpAmount, e.ExpDate, e.ApprovalStatus,
