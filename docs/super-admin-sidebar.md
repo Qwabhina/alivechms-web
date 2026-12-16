@@ -1,5 +1,42 @@
 # OneChurch Super Admin navigation
 
+## Phase 3 delivery and verification · 16 December 2026
+
+Settings contains General Settings, Branches (/settings/branches), Fiscal Years (/settings/fiscal-years) and Reference Data (/settings/lookups). Contributions and Expenses link to the single Fiscal Years screen.
+
+- Branches support contact information, branch codes, time zones, member counts, archiving and restoration. A branch with members, an active fiscal year or a draft cannot be archived. At least one active branch must remain.
+- A fiscal year starts as a draft. Draft dates cannot overlap another period for the same branch. Only one year can be active per branch. Close is final. Only unused drafts can be deleted.
+- Reference Data covers 19 lists under People, Ministry, Finance, Resources and Communications. Lists expose their applicable status, order, description and option fields. System values are protected. Linked records cannot be deleted through the management screen.
+- Management changes and their audit entries share a database transaction. The management screens are system-wide and gated by separate action permissions. Branch-specific financial reporting remains Phase 4 work.
+
+### Permission rollout
+
+For existing installations run the CLI migration after the Phase 1 and 2 grants, using the intended database configuration. Deploy the current PHP classes before running the command. Rebuild and deploy the frontend and refresh existing sessions. Fresh demo seeds use the same permission catalog.
+
+~~~powershell
+C:/xampp/php/php.exe migrations/settings_permissions.php
+~~~
+
+The migration adds 14 actions and groups all 57 demo permissions. The role editor, matrix and permission list use the same database categories. Settings contains general settings (2), branches (4), fiscal years (6) and reference data (4). The remaining categories are Administration (4), Dashboard & Reports (2), Events & Attendance (4), Finance (13), Groups & Volunteers (4), People (9) and Resources (5).
+
+Active system roles with reports.super_admin receive the new actions. On first creation, finances.view carries forward fiscal-year viewing and settings.edit carries forward legacy fiscal and reference operations. Existing role assignments are retained. Grant the relevant view permission alongside write access to expose a management screen.
+
+### Seeded checks
+
+~~~powershell
+C:/xampp/php/php.exe scripts/check-settings.php
+C:/xampp/php/php.exe scripts/check-phase1.php
+C:/xampp/php/php.exe scripts/check-administration.php
+./scripts/check-phase1-api.ps1 -TestTemporarySettings
+Set-Location frontend
+npm.cmd run type-check
+./node_modules/.bin/vitest.cmd run
+~~~
+
+The settings checks (41), earlier database checks (18), administration checks (18), authenticated HTTP checks (43) and frontend tests (18) passed. Test writes inside the database checks rolled back. The HTTP option created, edited and removed a unique draft year and document category. Audit events remain and automatic ID counters may advance. The final demo had two branches, four fiscal years, no drafts and three document categories. The fresh seed permission set matched the live catalog.
+
+Browser verification covered desktop and 390-pixel mobile navigation, branch filters, duplicate and overlapping input rejection, payment method options, grouped permissions, both Finance shortcuts and logout. The existing Expenses list discrepancy is still scheduled for Phase 4.
+
 ## Phase 2 delivery and verification · 16 December 2026
 
 Administration now contains System Users (/users), Roles & Permissions (/users/roles) and Audit Logs (/admin/audit). The implementation supersedes the original integration gaps below.

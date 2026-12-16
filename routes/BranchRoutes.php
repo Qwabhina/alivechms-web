@@ -26,6 +26,7 @@ class BranchRoutes extends BaseRoute
    {
       global $method, $path, $pathParts;
 
+      if ($method !== 'GET') require __DIR__.'/ConfigurationRoutes.php';
       self::rateLimit(maxAttempts: 60, windowSeconds: 60);
 
       match (true) {

@@ -66,10 +66,11 @@ class InfrastructureRepository
     public function isFiscalYearUsed(int $id): bool
     {
         $res = $this->orm->runQuery(
-            "SELECT (SELECT COUNT(*) FROM church_budget WHERE FiscalYearID = :id) +
-                    (SELECT COUNT(*) FROM contribution WHERE FiscalYearID = :id) +
-                    (SELECT COUNT(*) FROM expense WHERE FiscalYearID = :id) AS total",
-            [':id' => $id]
+            "SELECT (SELECT COUNT(*) FROM church_budget WHERE FiscalYearID = :budget) +
+                    (SELECT COUNT(*) FROM contribution WHERE FiscalYearID = :contribution) +
+                    (SELECT COUNT(*) FROM expense WHERE FiscalYearID = :expense) +
+                    (SELECT COUNT(*) FROM pledge WHERE FiscalYearID = :pledge) AS total",
+            array_fill_keys([':budget',':contribution',':expense',':pledge'],$id)
         );
         return (int) $res[0]['total'] > 0;
     }
@@ -88,7 +89,7 @@ class InfrastructureRepository
         $where = "WHERE 1=1";
 
         if (!empty($filters['branch_id'])) {
-            $where .= " AND BranchID = :branch_id";
+            $where .= " AND fy.BranchID = :branch_id";
             $params[':branch_id'] = $filters['branch_id'];
         }
         if (!empty($filters['status'])) {
@@ -105,7 +106,7 @@ class InfrastructureRepository
         }
 
         // 1. Get total count
-        $countSql = "SELECT COUNT(*) as total FROM fiscal_year $where";
+        $countSql = "SELECT COUNT(*) as total FROM fiscal_year fy $where";
         $totalRes = $this->orm->runQuery($countSql, $params);
         $total = $totalRes[0]['total'] ?? 0;
 

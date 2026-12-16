@@ -15,6 +15,7 @@ describe('Super Admin navigation', () => {
     expect(links.map(item => item.to)).toEqual([
       '/dashboard', '/members', '/members/directory', '/families', '/groups', '/events',
       '/finance/contributions', '/finance/expenses', '/users', '/users/roles', '/admin/audit', '/settings',
+      '/settings/branches', '/settings/fiscal-years', '/settings/lookups',
     ])
     for (const item of links) {
       const route = router.resolve(item.to!)
@@ -40,6 +41,13 @@ describe('Super Admin navigation', () => {
   it.each([['users.manage','/users'], ['roles.manage','/users/roles'], ['audit.view','/admin/audit']])(
     'isolates %s from the other administration links', (permission, path) => {
       expect(sidebarItems(router, k => k === permission).map(item => item.to)).toEqual([path])
+    },
+  )
+
+  it.each([['branches','branches'],['fiscal_years','fiscal-years'],['reference_data','lookups']])(
+    'isolates %s settings links', (module, path) => {
+      expect(sidebarItems(router,k => k === module + '.view').map(i => i.to)).toEqual(['/settings/' + path])
+      expect(sidebarItems(router,k => k === module + '.edit')).toEqual([])
     },
   )
 

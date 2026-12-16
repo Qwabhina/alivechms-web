@@ -109,15 +109,16 @@ try {
         preg_match_all("~(?:authorize\(\s*|permission:\s*)['\"]([\w.-]+)['\"]~",file_get_contents($file),$matches);
         foreach ($matches[1] as $p) $perms[$p]=true;
     }
+    $perms += \AliveChMS\Core\Identity\PermissionCatalog::SETTINGS;
     ksort($perms);
     $categories=[];
     foreach (array_keys($perms) as $i=>$p) {
-        $category=explode('.',$p)[0];
+        $category=\AliveChMS\Core\Identity\PermissionCatalog::group($p) ?? ucfirst(explode('.',$p)[0]);
         if (!isset($categories[$category])) {
             $categories[$category]=count($categories)+1;
             $add('permission_category','CategoryID,CategoryName',$categories[$category],ucfirst($category));
         }
-        $add('permission','PermissionID,PermissionName,CategoryID',$i+1,$p,$categories[$category]);
+        $add('permission','PermissionID,PermissionName,CategoryID,PermissionDescription',$i+1,$p,$categories[$category],\AliveChMS\Core\Identity\PermissionCatalog::description($p));
         $add('role_permission','RoleID,PermissionID',1,$i+1);
     }
     foreach (['Utilities','Outreach','Maintenance','Transport'] as $i=>$name)

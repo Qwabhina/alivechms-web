@@ -2,7 +2,7 @@ import type { Router, RouteLocationResolved } from 'vue-router'
 import type { NavItem } from '@/design-system'
 import {
   Gauge, UsersRound, Users, Contact, Home, CalendarDays, Wallet,
-  PiggyBank, Receipt, UserCog, Shield, Settings, ScrollText,
+  PiggyBank, Receipt, UserCog, Shield, Settings, ScrollText, Building2, CalendarRange, ListTree,
 } from '@lucide/vue'
 
 type Link = { name: string; label: string; icon: NavItem['icon'] }
@@ -34,6 +34,9 @@ const sections: Section[] = [
   ] },
   { label: 'Settings', icon: Settings, links: [
     { name: 'settings', label: 'General Settings', icon: Settings },
+    { name: 'branches', label: 'Branches', icon: Building2 },
+    { name: 'fiscal-years', label: 'Fiscal Years', icon: CalendarRange },
+    { name: 'lookups', label: 'Reference Data', icon: ListTree },
   ] },
 ]
 

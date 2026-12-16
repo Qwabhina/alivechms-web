@@ -3,6 +3,7 @@
  * ExpenseListView — Full implementation.
  * Displays paginated expenses with stats, filters, sortable table, and delete flow.
  */
+import { useAuthStore } from '@/stores/auth.store'
 import { useRouter } from 'vue-router'
 import { expenseService } from '@/services/expense.service'
 import { lookupService } from '@/services/finance.service'
@@ -11,6 +12,7 @@ import { useToast, ChPageHeader } from '@/design-system'
 import type { Expense, ExpenseListFilters, ExpenseCategory } from '@/types/finance'
 import { Plus, Trash2, Eye, TrendingDown, BarChart2, CheckCircle, Clock } from '@lucide/vue'
 
+const auth = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 
@@ -193,6 +195,9 @@ onMounted(() => {
   <div class="view">
     <ChPageHeader title="Expenses" subtitle="Track and manage church expenses.">
       <template #actions>
+        <ChButton v-if="auth.hasPermission('fiscal_years.view')" variant="outline" @click="router.push({ name: 'fiscal-years' })">
+          Fiscal Years
+        </ChButton>
         <ChButton variant="primary" @click="router.push('/finance/expenses/create')">
           <template #icon><Plus :size="18" /></template>
           Record Expense
@@ -457,5 +462,9 @@ onMounted(() => {
 
 .delete-message__date {
   color: var(--ch-color-text-muted);
+}
+@media (max-width: 760px) {
+  .view :deep(.ch-page-header) { flex-direction: column; align-items: start; gap: .75rem; }
+  .view :deep(.ch-page-header__actions) { margin-left: 0; flex-wrap: wrap; }
 }
 </style>

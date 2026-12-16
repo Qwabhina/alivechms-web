@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([switch]$TestTemporaryRole)
+param([switch]$TestTemporaryRole, [switch]$TestTemporarySettings)
 # Run from a private terminal. Only the local demo host is used.
 $ErrorActionPreference = 'Stop'
 $base = 'http://www.onechurch.com/'
@@ -19,19 +19,25 @@ if (!$login.data.access_token) { throw 'Login failed' }
 $headers = @{Authorization="Bearer $($login.data.access_token)"}
 $failed = 0
 try {
-    $required = 'reports.super_admin','users.manage','audit.view','members.view','members.edit','members.create','groups.view','groups.manage','events.view','finances.view','expenses.view','roles.manage','settings.view'
+    $required = 'reports.super_admin','users.manage','audit.view','members.view','members.edit','members.create','groups.view','groups.manage','events.view','finances.view','expenses.view','roles.manage','settings.view','branches.view','fiscal_years.view','reference_data.view'
     foreach ($grant in $required) {
         if ($grant -notin $login.data.user.permissions) { throw "Seeded sidebar missing $grant" }
     }
     'PASS seeded menu permissions'
     $cases = [ordered]@{
+     'configuration/branches' = { $j.data.rows.Count -ge 2 -and 'Africa/Accra' -in $j.data.zones }
+     'configuration/fiscal_years' = { $j.data.rows.Count -ge 4 -and $j.data.branches.Count -ge 2 }
+     'configuration/reference_data/membership_status' = { $j.data.catalog.Count -eq 19 -and 'Active' -in $j.data.rows.name }
+     'configuration/reference_data/payment_method' = { 'Cash' -in $j.data.rows.name }
+     'fiscalyear/all?branch_id=1&status=Active' = { $j.pagination.total -eq 1 -and $j.data[0].BranchID -eq 1 }
+     'branch/all' = { $j.pagination.total -ge 2 }
      'user/all?search=admin' = { $j.data.data[0].Username -eq 'admin' -and $j.data.data[0].roles[0].RoleName -eq 'Administrator' }
      'user/stats' = { $j.data.active_users -ge 1 }
      'user/eligible-members?query=Lamptey' = { $j.data.Count -gt 0 }
      'user/roles/1' = { $j.data.roles[0].RoleName -eq 'Administrator' }
      'user/activity-log/1' = { $j.data.data.Count -ge 1 }
      'role/catalog' = { $j.data.Count -ge 4 }
-     'permission/all' = { 'audit.view' -in $j.data.name }
+     'permission/all' = { 'audit.view' -in $j.data.name -and @($j.data | Where-Object category -eq 'Settings').Count -eq 16 -and @($j.data | Where-Object category -eq 'Finance').Count -ge 13 }
      'permission/matrix' = { ($j.data | Where-Object { $_.role.name -eq 'Administrator' }).permissions.'reports.super_admin' }
      'audit/search?entity_type=Authentication&entity_id=1&limit=1' = { $j.pagination.total -ge 1 -and $j.data[0].action -eq 'LOGIN_SUCCESS' }
      'audit/user/1' = { $j.data.data.Count -gt 0 }
@@ -59,6 +65,46 @@ try {
     foreach($path in $cases.Keys){
       $j=Invoke-RestMethod -SkipHttpErrorCheck @opts ($base+$path) -Headers $headers -WebSession $web -StatusCodeVariable code
       if($code -eq 200 -and $j -isnot [string] -and (& $cases[$path])){"PASS $path"}else{"FAIL $path $code $($j.message)"; $failed++}
+    }
+    if ($TestTemporarySettings) {
+        function Invoke-SettingsTestRequest($path, $method='Get', $payload=$null) {
+            $argsForRequest=@{Headers=$headers; WebSession=$web; Method=$method}
+            if ($null -ne $payload) {
+                $argsForRequest.ContentType='application/json'
+                $argsForRequest.Body=ConvertTo-Json -InputObject $payload -Compress
+            }
+            (Invoke-RestMethod @opts @argsForRequest ($base+'configuration/'+$path)).data
+        }
+        $tag='Check '+[guid]::NewGuid().ToString('N')
+        $fy=Invoke-SettingsTestRequest 'fiscal_years'
+        $year=1+[int](($fy.rows | Where-Object BranchID -eq 1 | Sort-Object EndDate -Descending | Select-Object -First 1).EndDate.Substring(0,4))
+        foreach ($target in 'fiscal_years','reference_data/document_category') {
+            $data=@{name=$tag}
+            if ($target -eq 'fiscal_years') {
+                $data.branch_id=1
+                $data.start_date="$year-01-01"
+                $data.end_date="$year-12-31"
+            }
+            $id=(Invoke-SettingsTestRequest "$target/create" 'Post' $data).id
+            if (!$id) { throw "Missing $target ID" }
+            try {
+                $data.name=$tag+' edited'
+                $null=Invoke-SettingsTestRequest "$target/update/$id" 'Put' $data
+                $rows=(Invoke-SettingsTestRequest $target).rows
+                $match=$rows | Where-Object { ($_.id -eq $id -and $_.name -eq $data.name) -or ($_.FiscalYearID -eq $id -and $_.FiscalYearName -eq $data.name -and $_.Status -eq 'Draft') }
+                if (!$match) { throw "Failed to verify $target" }
+                "PASS $target create and edit"
+            } finally {
+                $rows=(Invoke-SettingsTestRequest $target).rows
+                $names=@($tag,($tag+' edited'))
+                $owned=$rows | Where-Object { ($_.id -eq $id -and $_.name -in $names) -or ($_.FiscalYearID -eq $id -and $_.FiscalYearName -in $names -and $_.Status -eq 'Draft') }
+                if (!$owned) { throw "Cannot confirm $target fixture ownership" }
+                $null=Invoke-SettingsTestRequest "$target/delete/$id" 'Delete'
+            }
+            $rows=(Invoke-SettingsTestRequest $target).rows
+            if ($rows | Where-Object { $_.id -eq $id -or $_.FiscalYearID -eq $id }) { throw "Cleanup failed for $target" }
+            "PASS $target cleanup"
+        }
     }
     if ($TestTemporaryRole) {
         $name = 'Sidebar check ' + [guid]::NewGuid().ToString('N')

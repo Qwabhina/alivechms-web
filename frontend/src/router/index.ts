@@ -21,6 +21,9 @@ import {
   UserCog,
   Shield,
   ScrollText,
+  Building2,
+  CalendarRange,
+  ListTree,
 } from '@lucide/vue'
 
 const router = createRouter({
@@ -377,6 +380,27 @@ const router = createRouter({
         },
 
         /* Settings */
+        {
+          path: 'settings/branches',
+          name: 'branches',
+          component: () => import('@/views/settings/ManagementView.vue'),
+          props: { module: 'branches' },
+          meta: { permission: 'branches.view', title: 'Branches', icon: Building2 },
+        },
+        {
+          path: 'settings/fiscal-years',
+          name: 'fiscal-years',
+          component: () => import('@/views/settings/ManagementView.vue'),
+          props: { module: 'fiscal_years' },
+          meta: { permission: 'fiscal_years.view', title: 'Fiscal Years', icon: CalendarRange },
+        },
+        {
+          path: 'settings/lookups',
+          name: 'lookups',
+          component: () => import('@/views/settings/ManagementView.vue'),
+          props: { module: 'reference_data' },
+          meta: { permission: 'reference_data.view', title: 'Reference Data', icon: ListTree },
+        },
         {
           path: 'settings',
           name: 'settings',

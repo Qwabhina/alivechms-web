@@ -73,7 +73,7 @@ const selectedPermissions = ref<Set<number>>(new Set())
 const permissionCategories = computed(() => {
   const cats = new Map<string, Permission[]>()
   permissions.value.forEach((p) => {
-    const category = p.name.split('.')[0] || 'general'
+    const category = p.category || 'Other'
     if (!cats.has(category)) {
       cats.set(category, [])
     }

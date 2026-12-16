@@ -134,6 +134,7 @@ $routes = [
     'milestone'       => 'MilestoneRoutes.php',
     'role'            => 'RoleRoutes.php',
     'lookups'         => 'LookupRoutes.php',
+    'configuration'   => 'ConfigurationRoutes.php',
     'settings'        => 'SettingsRoutes.php',
     'user'            => 'UserRoutes.php',
     'permission' => 'RoleRoutes.php',

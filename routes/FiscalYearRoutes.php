@@ -42,31 +42,10 @@ class FiscalYearRoutes extends BaseRoute
       // Get route variables from global scope
       global $method, $path, $pathParts;
 
+      if ($method !== 'GET') require __DIR__.'/ConfigurationRoutes.php';
       self::rateLimit(maxAttempts: 60, windowSeconds: 60);
 
       match (true) {
-         // CREATE NEW FISCAL YEAR
-         $method === 'POST' && $path === 'fiscalyear/create' => (function () {
-            self::authenticate();
-            self::authorize('settings.edit');
-
-            $payload = self::getPayload();
-
-            $result = FiscalYear::create($payload);
-            ResponseHelper::created($result, 'Fiscal year created');
-         })(),
-
-         // DELETE FISCAL YEAR (Only if no financial records)
-         $method === 'POST' && $pathParts[0] === 'fiscalyear' && ($pathParts[1] ?? '') === 'delete' && isset($pathParts[2]) => (function () use ($pathParts) {
-            self::authenticate();
-            self::authorize('settings.edit');
-
-            $fiscalYearId = self::getIdFromPath($pathParts, 2, 'Fiscal Year ID');
-
-            $result = FiscalYear::delete($fiscalYearId);
-            ResponseHelper::success($result, 'Fiscal year deleted');
-         })(),
-
          // VIEW SINGLE FISCAL YEAR
          $method === 'GET' && $pathParts[0] === 'fiscalyear' && ($pathParts[1] ?? '') === 'view' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
@@ -89,7 +68,7 @@ class FiscalYearRoutes extends BaseRoute
             if (isset($_GET['branch_id']) && is_numeric($_GET['branch_id'])) {
                $filters['branch_id'] = (int)$_GET['branch_id'];
             }
-            if (isset($_GET['status']) && in_array($_GET['status'], ['Active', 'Closed'])) {
+            if (isset($_GET['status']) && in_array($_GET['status'], ['Active', 'Closed', 'Draft'])) {
                $filters['status'] = $_GET['status'];
             }
             if (!empty($_GET['date_from'])) {
@@ -101,17 +80,6 @@ class FiscalYearRoutes extends BaseRoute
 
                $result = FiscalYear::getAll($filters, $page, $limit);
                ResponseHelper::paginated($result['data'], $result['total'], $page, $limit);
-         })(),
-
-         // CLOSE FISCAL YEAR (Irreversible)
-         $method === 'POST' && $pathParts[0] === 'fiscalyear' && ($pathParts[1] ?? '') === 'close' && isset($pathParts[2]) => (function () use ($pathParts) {
-            self::authenticate();
-            self::authorize('settings.edit');
-
-            $fiscalYearId = self::getIdFromPath($pathParts, 2, 'Fiscal Year ID');
-
-            $result = FiscalYear::close($fiscalYearId);
-            ResponseHelper::success($result, 'Fiscal year closed');
          })(),
 
          // FALLBACK
