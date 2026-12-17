@@ -107,6 +107,11 @@ final class UserAdministration extends Administration
                 WHERE MbrID=? AND IsSystemRole=1 AND member_role.IsActive=1',[$member])) {
                 throw new DomainException('Member missing or protected.');
             }
+            if (BranchAccess::branch()!==null && $this->rows('SELECT 1 FROM member_role mr
+                JOIN role_branch rb USING(RoleID) WHERE mr.MbrID=? AND mr.IsActive=1 AND rb.BranchID<>?',
+                [$member,BranchAccess::branch()])) {
+                throw new DomainException('Only a Super Admin can change a multi-branch account.');
+            }
             $this->assertDelegable(array_column($this->rows('SELECT DISTINCT rp.PermissionID FROM member_role mr
                 JOIN role_permission rp USING(RoleID) JOIN permission p USING(PermissionID)
                 WHERE mr.MbrID=? AND mr.IsActive=1 AND p.IsActive=1',[$member]),'PermissionID'));

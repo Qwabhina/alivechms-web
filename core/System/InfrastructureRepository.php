@@ -133,6 +133,7 @@ class InfrastructureRepository
 
     public function insertAuditLog(array $data): void
     {
+        $data['BranchID']=\AliveChMS\Core\Identity\BranchAccess::branch();
         $this->orm->insert('audit_log', $data);
     }
 
@@ -154,6 +155,7 @@ class InfrastructureRepository
             'created_at' => $data['created_at'] ?? date('Y-m-d H:i:s')
         ];
 
+        $auditData['BranchID']=\AliveChMS\Core\Identity\BranchAccess::branch();
         $this->orm->insert('audit_log', $auditData);
     }
 

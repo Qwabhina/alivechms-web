@@ -57,6 +57,7 @@ class Auth
     {
         $issuedAt = time();
         return JWT::encode([
+            'jti' => bin2hex(random_bytes(16)),
             'iat' => $issuedAt,
             'exp' => $issuedAt + $ttl,
             'auth_user_id' => $user['UserID'],
@@ -105,6 +106,7 @@ class Auth
         if (!$user['IsActive'] || $user['IsLocked'] || $user['MembershipStatus'] !== 'Active') {
             throw new Exception('Account locked or inactive.');
         }
+        $user = array_replace($user, BranchAccess::session((int)$user['MbrID'],true));
 
         $repo->updateLoginMetadata((int) $user['UserID'], [
             'FailedLoginAttempts' => 0,
@@ -131,7 +133,6 @@ class Auth
         if ($useSecureCookies)
             TokenManager::setRefreshTokenCookie($refreshToken, $remember);
 
-        $user['permissions'] = RBAC::getUserPermissions((int) $user['MbrID']);
         unset($user['PasswordHash'], $user['TwoFactorSecret']);
 
         return [
@@ -169,6 +170,7 @@ class Auth
             ResponseHelper::error('User not found');
         }
 
+        $user = array_replace($user, BranchAccess::session((int)$user['MbrID']));
         $repo->revokeSession((int) $session['SessionID']); // Rotate refresh token
 
         $roles = RBAC::getUserRoles((int) $user['MbrID']);
@@ -187,7 +189,6 @@ class Auth
 
         TokenManager::setRefreshTokenCookie($newRefreshToken);
 
-        $user['permissions'] = RBAC::getUserPermissions((int) $user['MbrID']);
         unset($user['PasswordHash'], $user['TwoFactorSecret']);
 
         return [
@@ -230,6 +231,7 @@ class Auth
 
     public static function getUserBranchId(): int
     {
+        if (BranchAccess::branch()) return BranchAccess::branch();
         $user = (new AuthRepository())->findUserByUsername(self::verify(self::getBearerToken())['username']);
         return (int) $user['BranchID'];
     }

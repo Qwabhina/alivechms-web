@@ -1,0 +1,132 @@
+.workspace,
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+header,
+article,
+.actions,
+.tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+header {
+  justify-content: space-between;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 1.5rem;
+}
+h2 {
+  font-size: 1.05rem;
+}
+p,
+small {
+  color: var(--ch-color-text-muted);
+  line-height: 1.55;
+}
+article {
+  padding: 1rem 0;
+  border-top: 1px solid var(--ch-color-border);
+}
+.info {
+  flex: 1 1 15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.actions {
+  gap: 0.4rem;
+}
+.tools {
+  margin-bottom: 1rem;
+}
+.tools label {
+  flex: 1 1 10rem;
+}
+.tools label:first-child {
+  flex: 2 1 14rem;
+}
+label {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+input,
+select,
+textarea {
+  padding: 0.6rem 0.7rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  background: var(--ch-color-surface);
+  border: 1px solid var(--ch-color-border);
+  border-radius: 0.5rem;
+  font: inherit;
+  font-weight: 400;
+}
+input:disabled,
+select:disabled {
+  opacity: 0.72;
+}
+textarea {
+  resize: vertical;
+}
+[role='alert'] {
+  color: var(--ch-color-danger);
+}
+.tag {
+  display: inline-block;
+  background: color-mix(in srgb, var(--ch-color-primary) 10%, transparent);
+  padding: 0.23rem 0.6rem;
+  border-radius: 2rem;
+  font-size: 0.8rem;
+}
+.tag.due {
+  background: color-mix(in srgb, var(--ch-color-warning) 24%, transparent);
+}
+.note {
+  padding: 0.8rem;
+  border-left: 3px solid var(--ch-color-primary);
+  background: color-mix(in srgb, var(--ch-color-primary) 6%, transparent);
+  font-size: 0.9rem;
+}
+dl {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) 2fr;
+  gap: 0.75rem;
+  font-size: 0.92rem;
+}
+dt {
+  color: var(--ch-color-text-muted);
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+@media (max-width: 620px) {
+  .info {
+    flex-basis: 100%;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+  .tools label {
+    flex-basis: 100%;
+  }
+  .actions {
+    width: 100%;
+  }
+}

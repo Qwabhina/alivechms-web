@@ -19,6 +19,7 @@ const publicSettings = usePublicSettingsStore()
 
 /* ── Load public settings on mount ───────────────────────────────────── */
 onMounted(() => {
+  document.getElementById('login-userid')?.focus()
   publicSettings.loadSettings()
 })
 
@@ -92,7 +93,7 @@ async function handleLogin() {
           <!-- Username field -->
           <ChFormField label="Username" input-id="login-userid" :required="true">
             <ChInput id="login-userid" v-model="userid" type="text" placeholder="Enter your username"
-              autocomplete="username" size="lg">
+              autocomplete="off" size="lg">
               <template #leading>
                 <User :size="18" />
               </template>

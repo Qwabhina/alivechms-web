@@ -23,6 +23,7 @@ use AliveChMS\Core\People\MemberStats;
 use AliveChMS\Core\System\Helpers;
 use AliveChMS\Core\System\ResponseHelper;
 use AliveChMS\Core\Identity\Auth;
+use AliveChMS\Core\Identity\BranchAccess;
 use AliveChMS\Core\System\ORM;
 use Exception;
 use finfo;
@@ -129,6 +130,7 @@ class Member
     {
         $repo = new MemberRepository();
         $orm = new ORM(); // Still need ORM for Auth creation until AuthRepository exists
+        self::checkBranch($data);
 
         Helpers::validateInput($data, [
             'first_name'     => 'required|max:100',
@@ -191,7 +193,7 @@ class Member
                 'MbrEducationLevelID'  => !empty($data['education_level_id']) ? (int)$data['education_level_id'] : null,
                 'MbrMembershipStatusID' => !empty($data['membership_status_id']) ? (int)$data['membership_status_id'] : 1, // Default to Active
                 'MbrProfilePicture'    => $data['profile_picture'] ?? null,
-                'BranchID'             => (int)($data['branch_id'] ?? 1),
+                'BranchID'             => (int)($data['branch_id'] ?? BranchAccess::branch() ?? 1),
                 'FamilyID'             => !empty($data['family_id']) ? (int)$data['family_id'] : null,
                 'Deleted'              => 0
             ];
@@ -245,14 +247,15 @@ class Member
                 ]);
             }
 
-            // Assign default "Member" role (RoleID 6)
-            $orm->insert('member_role', [
-                'MbrID'        => $mbrId,
-                'RoleID'       => $data['member_role'] ?? 6,
-                'IsActive'     => 1,
-                'AssignedBy'   => Auth::getCurrentUserId(),
-                'AssignedAt'   => date('Y-m-d H:i:s')
-            ]);
+            // Registration alone must never grant an arbitrary role by numeric ID.
+            if (!empty($data['member_role'])) {
+                Auth::checkPermission('roles.assign');
+                $orm->insert('member_role', [
+                    'MbrID'=>$mbrId, 'RoleID'=>(int)$data['member_role'],
+                    'IsActive'=>1, 'AssignedBy'=>Auth::getCurrentUserId(),
+                    'AssignedAt'=>date('Y-m-d H:i:s')
+                ]);
+            }
 
             $repo->commit();
 
@@ -272,6 +275,10 @@ class Member
     {
         $repo = new MemberRepository();
         $orm = new ORM();
+        self::checkBranch($data);
+        if (BranchAccess::branch() !== null && !$repo->findById($mbrId)) {
+            ResponseHelper::notFound('Member not found');
+        }
 
         Helpers::validateInput($data, [
             'first_name'     => 'required|max:100',
@@ -324,7 +331,7 @@ class Member
             'MbrMaritalStatusID'   => !empty($data['marital_status_id']) ? (int)$data['marital_status_id'] : null,
             'MbrEducationLevelID'  => !empty($data['education_level_id']) ? (int)$data['education_level_id'] : null,
             'MbrMembershipStatusID' => !empty($data['membership_status_id']) ? (int) $data['membership_status_id'] : null,
-            'BranchID'             => !empty($data['branch_id']) ? (int)$data['branch_id'] : null,
+            'BranchID'             => !empty($data['branch_id']) ? (int)$data['branch_id'] : BranchAccess::branch(),
             'FamilyID'             => !empty($data['family_id']) ? (int)$data['family_id'] : null,
         ];
 
@@ -393,6 +400,7 @@ class Member
 
             // Handle role update
             if (!empty($data['member_role'])) {
+                Auth::checkPermission('roles.assign');
                 // Deactivate old roles
                 $orm->update('member_role', ['IsActive' => 0], ['MbrID' => $mbrId]);
 
@@ -408,6 +416,8 @@ class Member
 
             // Handle Authentication Update
             if (!empty($data['username']) || !empty($data['password']) || isset($data['enable_login'])) {
+                if (BranchAccess::branch() !== null) throw new Exception('Use System Users to change credentials.');
+                Auth::checkPermission('users.reset');
                 $authData = [];
                 if (!empty($data['username'])) {
                     // Check username uniqueness
@@ -453,6 +463,15 @@ class Member
             $repo->rollBack();
             Helpers::logError("Member update failed for MbrID $mbrId: " . $e->getMessage());
             throw $e;
+        }
+    }
+
+    private static function checkBranch(array $data): void
+    {
+        $branch = BranchAccess::branch();
+        if ($branch !== null && isset($data['branch_id']) && $data['branch_id'] !== '' &&
+            filter_var($data['branch_id'], FILTER_VALIDATE_INT) !== $branch) {
+            ResponseHelper::forbidden('Branch access denied.');
         }
     }
 

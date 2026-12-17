@@ -60,6 +60,8 @@ const roleModal = useModal()
 const deleteModal = useModal()
 
 // Forms
+const branches = ref<Array<{id: number; name: string}>>([])
+const extraBranches = ref<number[]>([])
 const roleForm = reactive({
   id: null as number | null,
   name: '',
@@ -133,7 +135,7 @@ async function loadPermissionMatrix() {
 }
 
 onMounted(async () => {
-  await Promise.all([loadRoles(), loadPermissions()])
+  await Promise.all([loadRoles(), loadPermissions(), roleService.branches().then(rows => { branches.value = rows }).catch(() => toast.error('Could not load branches'))])
   if (permissions.value.length) await loadPermissionMatrix()
 })
 
@@ -154,6 +156,7 @@ const isEditingRole = computed(() => roleForm.id !== null)
 // ─── Role CRUD ───────────────────────────────────────────────────────────────
 
 function openCreateRoleModal() {
+  extraBranches.value = []
   roleForm.id = null
   roleForm.name = ''
   roleForm.description = ''
@@ -163,6 +166,7 @@ function openCreateRoleModal() {
 }
 
 async function openEditRoleModal(role: Role) {
+  extraBranches.value = [...(role.branch_ids ?? [])]
   roleForm.id = role.id
   roleForm.name = role.name
   roleForm.description = role.description || ''
@@ -184,6 +188,7 @@ async function saveRole() {
     if (isEditingRole.value) {
       await roleService.update(roleForm.id!, {
         name: roleForm.name,
+        branch_ids: extraBranches.value,
         description: roleForm.description,
         is_active: roleForm.is_active,
         expected_permission_ids: Array.from(permissionMatrix.value?.get(roleForm.id!) ?? []),
@@ -193,6 +198,7 @@ async function saveRole() {
     } else {
       await roleService.create({
         name: roleForm.name,
+        branch_ids: extraBranches.value,
         description: roleForm.description,
         is_active: roleForm.is_active,
         permission_ids: Array.from(selectedPermissions.value),
@@ -271,7 +277,7 @@ async function toggleRolePermission(role: Role, permission: Permission) {
 
 function selectAllInCategory(category: string) {
   const perms = permissionCategories.value.get(category) || []
-  perms.filter(p => auth.hasPermission(p.name)).forEach((p) => selectedPermissions.value.add(p.id))
+  perms.filter(p => !p.reserved && auth.hasPermission(p.name)).forEach((p) => selectedPermissions.value.add(p.id))
 }
 
 function deselectAllInCategory(category: string) {
@@ -290,7 +296,7 @@ function goBack() {
   <div class="roles-management">
     <!-- Header -->
     <ChPageHeader title="Roles & Permissions" subtitle="Manage user roles and their permissions">
-      <template v-if="auth.hasPermission('users.manage')" #leading>
+      <template v-if="auth.hasPermission('users.view')" #leading>
         <ChButton variant="ghost" size="sm" left-icon="arrow-left" @click="goBack">
           Back to Users
         </ChButton>
@@ -333,7 +339,10 @@ function goBack() {
             <template #cell-name="{ row }">
               <div class="role-name-cell">
                 <Shield :size="18" class="role-icon" />
-                <span class="font-medium">{{ (row as Role).name }}</span>
+                <div>
+                  <span class="font-medium">{{ (row as Role).name }}</span>
+                  <div class="text-muted">{{ row.is_system ? 'All branches' : ['Home branch', ...branches.filter(b => (row as Role).branch_ids?.includes(Number(b.id))).map(b => b.name)].join(' + ') }}</div>
+                </div>
               </div>
             </template>
 
@@ -425,7 +434,7 @@ function goBack() {
                     >
                       <button type="button" class="permission-toggle"
                         :aria-label="role.name + ' · ' + perm.name" :aria-pressed="hasPermission(role.id, perm.id)"
-                        :disabled="role.is_system || savingMatrix || !permissionMatrix?.has(role.id) || !auth.hasPermission(perm.name)"
+                        :disabled="role.is_system || savingMatrix || !permissionMatrix?.has(role.id) || perm.reserved || !auth.hasPermission(perm.name)"
                         @click="toggleRolePermission(role, perm)">
                       <Check v-if="hasPermission(role.id, perm.id)" :size="16" class="check-icon" />
                       <X v-else :size="16" class="x-icon" />
@@ -491,13 +500,21 @@ function goBack() {
           />
         </ChFormField>
 
+        <fieldset style="padding:1rem;border:1px solid var(--ch-color-border);border-radius:8px">
+          <legend>Branch access</legend>
+          <p>Each member has access in their home branch. Select additional branches for this role only.</p>
+          <label v-for="branch in branches" :key="branch.id" style="display:flex;gap:.5rem;margin-top:.5rem">
+            <input type="checkbox" v-model="extraBranches" :value="Number(branch.id)" /> {{ branch.name }}
+          </label>
+        </fieldset>
+
         <ChFormField label="Active">
           <ChSwitch v-model="roleForm.is_active" />
         </ChFormField>
 
         <div class="permissions-section">
           <h4>Permissions</h4>
-          <p class="text-muted">Select the permissions for this role</p>
+          <p class="text-muted">Select permissions. System-wide actions are reserved for Super Admins.</p>
 
           <div class="permissions-categories">
             <div
@@ -532,7 +549,7 @@ function goBack() {
                 >
                   <input
                     type="checkbox"
-                    :disabled="!auth.hasPermission(perm.name)"
+                    :disabled="perm.reserved || !auth.hasPermission(perm.name)"
                     :checked="selectedPermissions.has(perm.id)"
                     @change="togglePermission(perm.id)"
                   />

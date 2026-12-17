@@ -21,21 +21,8 @@ class PermissionCache
     */
    public static function getUserPermissions(int $userId): array
    {
-      $cacheKey = self::CACHE_PREFIX . $userId;
-
-      // Try cache first
-      $cached = Cache::get($cacheKey);
-      if ($cached !== null) {
-         return $cached;
-      }
-
-      // Fetch from database
-      $permissions = self::fetchUserPermissionsFromDB($userId);
-
-      // Store in cache
-      Cache::set($cacheKey, $permissions, self::CACHE_TTL);
-
-      return $permissions;
+      // A member can hold different grants in each branch. Resolve using request scope.
+      return self::fetchUserPermissionsFromDB($userId);
    }
 
    /**

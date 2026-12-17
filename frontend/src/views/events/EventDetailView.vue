@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import AttendanceView from '@/views/operations/AttendanceView.vue'
+import OperationsView from '@/views/operations/OperationsView.vue'
+import { useAuthStore } from '@/stores/auth.store'
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { eventService } from '@/services/event.service'
 import { useToast } from '@/design-system'
-import type { EventDetail, EventRegistration, EventVolunteer, EventResource, EventStatus } from '@/types'
+import type { EventDetail, EventRegistration, EventResource, EventStatus } from '@/types'
 
 const route = useRoute()
+const access = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 const eventId = Number(route.params.id)
@@ -23,16 +27,6 @@ const newAttendeeEmail = ref('')
 const attendees = ref<EventRegistration[]>([])
 const loadingAttendees = ref(false)
 
-// Volunteer management
-const showAddVolunteerModal = ref(false)
-const volunteers = ref<EventVolunteer[]>([])
-const loadingVolunteers = ref(false)
-
-// Check-in
-const checkInSearch = ref('')
-const checkInResults = ref<Array<{ MemberID: number; MemberName: string; Email?: string }>>([])
-const loadingCheckIn = ref(false)
-
 // Event status
 const statusOptions: { value: EventStatus; label: string }[] = [
   { value: 'draft', label: 'Draft' },
@@ -49,7 +43,7 @@ const tabs = [
   { value: 'info', label: 'Information' },
   { value: 'attendees', label: 'Attendees' },
   { value: 'volunteers', label: 'Volunteers' },
-  { value: 'checkin', label: 'Check-In' },
+  ...(useAuthStore().hasPermission('attendance.view')?[{ value: 'checkin', label: 'Check-In' }]:[]),
   { value: 'resources', label: 'Resources' },
 ]
 
@@ -58,7 +52,7 @@ async function loadEvent() {
   try {
     const response = await eventService.get(eventId)
     if (response.status === 'success' && response.data) {
-      event.value = response.data
+      event.value = { ...response.data, EventTitle: (response.data as EventDetail & {EventName?:string}).EventName ?? response.data.EventTitle }
     }
   } catch {
     toast.error('Failed to load event details')
@@ -78,20 +72,6 @@ async function loadAttendees() {
     toast.error('Failed to load attendees')
   } finally {
     loadingAttendees.value = false
-  }
-}
-
-async function loadVolunteers() {
-  loadingVolunteers.value = true
-  try {
-    const response = await eventService.getVolunteers(eventId)
-    if (response.status === 'success' && response.data) {
-      volunteers.value = response.data
-    }
-  } catch {
-    toast.error('Failed to load volunteers')
-  } finally {
-    loadingVolunteers.value = false
   }
 }
 
@@ -165,48 +145,6 @@ async function removeAttendee(registrationId: number) {
   }
 }
 
-async function addVolunteer() {
-  if (!event.value) return
-  try {
-    await eventService.assignVolunteer(eventId, { member_id: 1, role: 'Helper' })
-    toast.success('Volunteer assigned successfully')
-    showAddVolunteerModal.value = false
-    loadVolunteers()
-  } catch {
-    toast.error('Failed to assign volunteer')
-  }
-}
-
-async function loadCheckIn() {
-  if (!checkInSearch.value) return
-  loadingCheckIn.value = true
-  try {
-    const response = await eventService.getCheckInList(eventId)
-    if (response.status === 'success' && response.data) {
-      checkInResults.value = response.data
-        .filter(c => c.MemberName?.toLowerCase().includes(checkInSearch.value.toLowerCase()))
-        .map(c => ({ MemberID: c.MemberID, MemberName: c.MemberName, Email: c.CheckedInBy?.toString() }))
-    }
-  } catch {
-    toast.error('Failed to search attendees')
-  } finally {
-    loadingCheckIn.value = false
-  }
-}
-
-async function checkInMember(memberId: number) {
-  try {
-    await eventService.checkIn(eventId, memberId)
-    toast.success('Member checked in successfully')
-    // Refresh the check-in list if we have an active search
-    if (checkInSearch.value) {
-      loadCheckIn()
-    }
-  } catch {
-    toast.error('Failed to check in member')
-  }
-}
-
 function downloadResource(resource: EventResource) {
   const url = resource.Url || resource.FilePath
   if (url) {
@@ -234,8 +172,6 @@ async function onTabChange(tabValue: string | string[]) {
   if (typeof tabId === 'string') {
     activeTab.value = tabId
     if (tabId === 'attendees') loadAttendees()
-    if (tabId === 'volunteers') loadVolunteers()
-    if (tabId === 'checkin') loadCheckIn()
     if (tabId === 'resources') loadResources()
   }
 }
@@ -268,8 +204,8 @@ onMounted(loadEvent)
                 @update:model-value="handleStatusChange"
                 style="width: 150px"
               />
-              <ChButton variant="secondary" left-icon="edit" @click="navigateToEdit">Edit</ChButton>
-              <ChButton variant="danger" left-icon="trash" @click="confirmDelete">Delete</ChButton>
+              <ChButton v-if="access.hasPermission('events.edit')" variant="secondary" left-icon="edit" @click="navigateToEdit">Edit</ChButton>
+              <ChButton v-if="access.hasPermission('events.delete')" variant="danger" left-icon="trash" @click="confirmDelete">Delete</ChButton>
             </div>
           </div>
         </template>
@@ -332,48 +268,8 @@ onMounted(loadEvent)
       </div>
 
       <!-- Volunteers Tab -->
-      <div v-else-if="activeTab === 'volunteers'" class="tab-content">
-        <ChCard>
-          <template #header>
-            <div class="tab-header">
-              <h2 class="section-title">Event Volunteers</h2>
-              <ChButton variant="primary" left-icon="plus" @click="showAddVolunteerModal = true">Assign Volunteer</ChButton>
-            </div>
-          </template>
-          <div v-if="loadingVolunteers" class="loading-state"><ChSpinner /><span>Loading volunteers...</span></div>
-          <div v-else-if="volunteers.length === 0" class="empty-state">
-            <p>No volunteers assigned yet.</p>
-          </div>
-          <ChTable v-else :columns="volunteerColumns" :rows="volunteers" row-key="VolunteerID">
-            <template #cell-Status="{ row }">
-              <ChBadge :variant="row.Status === 'confirmed' ? 'success' : 'warning'">
-                {{ row.Status }}
-              </ChBadge>
-            </template>
-          </ChTable>
-        </ChCard>
-      </div>
-
-      <!-- Check-In Tab -->
-      <div v-else-if="activeTab === 'checkin'" class="tab-content">
-        <ChCard>
-          <template #header><h2 class="section-title">Attendance Check-In</h2></template>
-          <div class="checkin-section">
-            <ChInput v-model="checkInSearch" placeholder="Search member by name or ID..." left-icon="search" />
-            <ChButton variant="primary" @click="loadCheckIn">Search</ChButton>
-          </div>
-          <div v-if="loadingCheckIn" class="loading-state"><ChSpinner /><span>Searching...</span></div>
-          <div v-else-if="checkInResults.length > 0" class="checkin-results">
-            <div v-for="member in checkInResults" :key="member.MemberID" class="checkin-item">
-              <div class="member-info">
-                <ChAvatar :name="member.MemberName" size="sm" />
-                <span>{{ member.MemberName }}</span>
-              </div>
-              <ChButton variant="primary" size="sm" @click="checkInMember(member.MemberID)">Check In</ChButton>
-            </div>
-          </div>
-        </ChCard>
-      </div>
+      <OperationsView v-else-if="activeTab === 'volunteers'" module="assignments" :event="eventId" />
+      <AttendanceView v-else-if="activeTab === 'checkin'" :event="eventId" @saved="loadEvent" />
 
       <!-- Resources Tab -->
       <div v-else-if="activeTab === 'resources'" class="tab-content">
@@ -405,15 +301,6 @@ onMounted(loadEvent)
       </template>
     </ChModal>
 
-    <!-- Add Volunteer Modal -->
-    <ChModal :open="showAddVolunteerModal" title="Assign Volunteer" @close="showAddVolunteerModal = false">
-      <p>Select a member to assign as volunteer for this event.</p>
-      <template #footer>
-        <ChButton variant="secondary" @click="showAddVolunteerModal = false">Cancel</ChButton>
-        <ChButton variant="primary" @click="addVolunteer">Assign</ChButton>
-      </template>
-    </ChModal>
-
     <!-- Delete Confirmation Modal -->
     <ChModal :open="deleteModalOpen" :title="'Delete Event'" @close="deleteModalOpen = false">
       <p>Are you sure you want to delete <strong>{{ event?.EventTitle }}</strong>? This action cannot be undone.</p>
@@ -436,12 +323,7 @@ const attendeeColumns = [
   { key: 'actions', label: '', width: '60px', type: 'slot' as const, exportable: false },
 ]
 
-const volunteerColumns = [
-  { key: 'MemberName', label: 'Name' },
-  { key: 'Role', label: 'Role' },
-  { key: 'AssignedAt', label: 'Assigned', type: 'slot' as const },
-  { key: 'Status', label: 'Status', type: 'slot' as const },
-]
+
 </script>
 
 <style scoped>
@@ -476,9 +358,6 @@ const volunteerColumns = [
 .empty-state { padding: var(--ch-space-8); text-align: center; color: var(--ch-color-text-secondary); }
 
 /* Check-In Styles */
-.checkin-section { display: flex; gap: var(--ch-space-3); margin-bottom: var(--ch-space-4); }
-.checkin-results { display: flex; flex-direction: column; gap: var(--ch-space-2); margin-top: var(--ch-space-4); }
-.checkin-item { display: flex; justify-content: space-between; align-items: center; padding: var(--ch-space-3); background-color: var(--ch-color-bg-subtle); border-radius: var(--ch-radius-md); }
 .member-info { display: flex; align-items: center; gap: var(--ch-space-3); }
 
 /* Resources Styles */

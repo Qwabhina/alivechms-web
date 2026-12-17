@@ -46,7 +46,7 @@ class FamilyRoutes extends BaseRoute
             // CREATE FAMILY
             $method === 'POST' && $path === 'family/create' => (function () {
                 self::authenticate();
-                self::authorize('members.create');
+                self::authorize('families.create');
 
                 $payload = self::getPayload([
                     'family_name' => 'required|max:100',
@@ -63,7 +63,7 @@ class FamilyRoutes extends BaseRoute
             // UPDATE FAMILY
             $method === 'PUT' && $pathParts[0] === 'family' && ($pathParts[1] ?? '') === 'update' && isset($pathParts[2]) => (function () use ($pathParts) {
                 self::authenticate();
-                self::authorize('members.edit');
+                self::authorize('families.edit');
 
                 $familyId = self::getIdFromPath($pathParts, 2, 'Family ID');
 
@@ -82,7 +82,7 @@ class FamilyRoutes extends BaseRoute
             // SOFT DELETE FAMILY
             $method === 'DELETE' && $pathParts[0] === 'family' && ($pathParts[1] ?? '') === 'delete' && isset($pathParts[2]) => (function () use ($pathParts) {
                 self::authenticate();
-                self::authorize('members.delete');
+                self::authorize('families.delete');
 
                 $familyId = self::getIdFromPath($pathParts, 2, 'Family ID');
 
@@ -95,7 +95,7 @@ class FamilyRoutes extends BaseRoute
             // VIEW SINGLE FAMILY WITH MEMBERS
             $method === 'GET' && $pathParts[0] === 'family' && ($pathParts[1] ?? '') === 'view' && isset($pathParts[2]) => (function () use ($pathParts) {
                 self::authenticate();
-                self::authorize('members.view');
+                self::authorize('families.view');
 
                 $familyId = self::getIdFromPath($pathParts, 2, 'Family ID');
 
@@ -103,9 +103,10 @@ class FamilyRoutes extends BaseRoute
                 ResponseHelper::success($family);
             })(),
 
-            // LIST ALL FAMILIES (PAGINATED) - For dropdowns, no auth required
+            // LIST ALL FAMILIES (PAGINATED)
             $method === 'GET' && $path === 'family/all' => (function () {
-                self::authenticate(false); // Allow public access for dropdowns
+                self::authenticate();
+                self::authorize('families.view');
 
                 [$page, $limit] = self::getPagination(100, 1000); // Large limit for dropdowns
 
@@ -118,7 +119,7 @@ class FamilyRoutes extends BaseRoute
             // ADD MEMBER TO FAMILY
             $method === 'POST' && $pathParts[0] === 'family' && ($pathParts[1] ?? '') === 'addMember' && isset($pathParts[2]) => (function () use ($pathParts) {
                 self::authenticate();
-                self::authorize('members.edit');
+                self::authorize('families.add');
 
                 $familyId = self::getIdFromPath($pathParts, 2, 'Family ID');
 
@@ -136,7 +137,7 @@ class FamilyRoutes extends BaseRoute
             // REMOVE MEMBER FROM FAMILY
             $method === 'DELETE' && $pathParts[0] === 'family' && ($pathParts[1] ?? '') === 'removeMember' && isset($pathParts[2], $pathParts[3]) => (function () use ($pathParts) {
                 self::authenticate();
-                self::authorize('members.edit');
+                self::authorize('families.remove');
 
                 $familyId = self::getIdFromPath($pathParts, 2, 'Family ID');
                 $memberId = self::getIdFromPath($pathParts, 3, 'Member ID');
@@ -150,7 +151,7 @@ class FamilyRoutes extends BaseRoute
             // UPDATE MEMBER ROLE IN FAMILY
             $method === 'PUT' && $pathParts[0] === 'family' && ($pathParts[1] ?? '') === 'updateMemberRole' && isset($pathParts[2], $pathParts[3]) => (function () use ($pathParts) {
                 self::authenticate();
-                self::authorize('members.edit');
+                self::authorize('families.relationship');
 
                 $familyId = self::getIdFromPath($pathParts, 2, 'Family ID');
                 $memberId = self::getIdFromPath($pathParts, 3, 'Member ID');

@@ -66,7 +66,7 @@ class VolunteerRoutes extends BaseRoute
          // LIST ALL VOLUNTEER ROLES
          $method === 'GET' && $pathParts[0] === 'volunteer' && ($pathParts[1] ?? '') === 'role' && ($pathParts[2] ?? '') === 'all' => (function () {
             // Public access — everyone should see service opportunities
-            self::authenticate(false);
+            self::authenticate();
 
             $result = Volunteer::getRoles();
             ResponseHelper::success(['data' => $result]);
@@ -75,7 +75,7 @@ class VolunteerRoutes extends BaseRoute
          // ASSIGN VOLUNTEERS TO EVENT (Bulk)
          $method === 'POST' && $pathParts[0] === 'volunteer' && ($pathParts[1] ?? '') === 'assign' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('events.edit');
+            self::authorize('events.assign');
 
             $eventId = self::getIdFromPath($pathParts, 2, 'Event ID');
 
@@ -105,7 +105,7 @@ class VolunteerRoutes extends BaseRoute
          // MARK ASSIGNMENT AS COMPLETED
          $method === 'POST' && $pathParts[0] === 'volunteer' && ($pathParts[1] ?? '') === 'complete' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('events.edit');
+            self::authorize('events.complete');
 
             $assignmentId = self::getIdFromPath($pathParts, 2, 'Assignment ID');
 
@@ -133,7 +133,7 @@ class VolunteerRoutes extends BaseRoute
          // REMOVE VOLUNTEER FROM EVENT
          $method === 'DELETE' && $pathParts[0] === 'volunteer' && ($pathParts[1] ?? '') === 'remove' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('events.edit');
+            self::authorize('events.remove');
 
             $assignmentId = self::getIdFromPath($pathParts, 2, 'Assignment ID');
 
@@ -144,7 +144,7 @@ class VolunteerRoutes extends BaseRoute
          // ASSIGN VOLUNTEER ROLE TO MEMBER
          $method === 'POST' && $pathParts[0] === 'volunteer' && ($pathParts[1] ?? '') === 'member' && isset($pathParts[2]) && ($pathParts[3] ?? '') === 'assign' => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('members.edit');
+            self::authorize('volunteers.create');
 
             $memberId = self::getIdFromPath($pathParts, 2, 'Member ID');
 
@@ -157,7 +157,7 @@ class VolunteerRoutes extends BaseRoute
          // REMOVE VOLUNTEER ROLE FROM MEMBER
          $method === 'DELETE' && $pathParts[0] === 'volunteer' && ($pathParts[1] ?? '') === 'member' && ($pathParts[2] ?? '') === 'remove' && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('members.edit');
+            self::authorize('volunteers.end');
 
             $assignmentId = self::getIdFromPath($pathParts, 3, 'Assignment ID');
 
@@ -168,7 +168,7 @@ class VolunteerRoutes extends BaseRoute
          // GET MEMBER'S VOLUNTEER ROLES
          $method === 'GET' && $pathParts[0] === 'volunteer' && ($pathParts[1] ?? '') === 'member' && isset($pathParts[2]) && ($pathParts[3] ?? '') === 'roles' => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('members.view');
+            self::authorize('volunteers.view');
 
             $memberId = self::getIdFromPath($pathParts, 2, 'Member ID');
 
@@ -179,7 +179,7 @@ class VolunteerRoutes extends BaseRoute
          // GET MEMBERS BY VOLUNTEER ROLE
          $method === 'GET' && $pathParts[0] === 'volunteer' && ($pathParts[1] ?? '') === 'role' && isset($pathParts[2]) && ($pathParts[3] ?? '') === 'members' => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('members.view');
+            self::authorize('volunteers.view');
 
             $roleId = self::getIdFromPath($pathParts, 2, 'Role ID');
 

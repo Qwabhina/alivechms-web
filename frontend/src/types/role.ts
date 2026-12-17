@@ -9,6 +9,7 @@ import type { Pagination } from './api'
  * Role definition
  */
 export interface Role {
+  branch_ids?: number[]
   is_system: boolean
   /** Role ID */
   id: number
@@ -36,6 +37,7 @@ export interface RoleWithPermissions extends Role {
  * Permission definition
  */
 export interface Permission {
+  reserved?: boolean
   /** Permission ID */
   id: number
   /** Permission name (e.g., 'users.view', 'members.create') */
@@ -59,6 +61,7 @@ export interface PermissionCategory {
  * Create role request
  */
 export interface RoleCreateInput {
+  branch_ids?: number[]
   /** Role name */
   name: string
   /** Role description */
@@ -73,6 +76,7 @@ export interface RoleCreateInput {
  * Update role request
  */
 export interface RoleUpdateInput {
+  branch_ids?: number[]
   expected_permission_ids?: number[]
   /** New role name */
   name?: string

@@ -32,7 +32,7 @@ export const usePublicSettingsStore = defineStore('publicSettings', () => {
   // the store API without touching the server-side settings.
   const saved = localStorage.getItem('ch-theme')
   const localTheme = ref<'light' | 'dark' | 'system'>(
-    (saved === 'light' || saved === 'dark') ? (saved as 'light' | 'dark') : 'system'
+    saved === 'dark' || saved === 'system' ? saved : 'light'
   )
   const isLoading = ref(false)
   const error = ref<string | null>(null)
@@ -106,12 +106,7 @@ export const usePublicSettingsStore = defineStore('publicSettings', () => {
   /** Update theme preference locally (persisted to localStorage only) */
   function setTheme(newTheme: 'light' | 'dark' | 'system') {
     localTheme.value = newTheme
-    if (newTheme === 'system') {
-      localStorage.removeItem('ch-theme')
-      // Respect system preference — no explicit dark class persisted.
-    } else {
-      localStorage.setItem('ch-theme', newTheme)
-    }
+    localStorage.setItem('ch-theme', newTheme)
     // Notify design system directly so it applies the change immediately.
     // Notify any listeners (design-system or components) in this window.
     window.dispatchEvent(new CustomEvent('ch-theme-change', { detail: newTheme }))

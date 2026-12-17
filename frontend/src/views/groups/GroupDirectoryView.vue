@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth.store'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { groupService } from '@/services/group.service'
@@ -29,6 +30,7 @@ type ViewMode = 'list' | 'grid' | 'detail'
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
+const access = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 
@@ -212,7 +214,7 @@ onMounted(() => {
   <div class="directory-view">
     <ChPageHeader title="Groups Directory" subtitle="Manage church groups and ministries.">
       <template #actions>
-        <ChButton variant="primary" @click="router.push('/groups/create')">
+        <ChButton v-if="access.hasPermission('groups.create')" variant="primary" @click="router.push('/groups/create')">
           <template #icon><Plus :size="18" /></template>
           Create Group
         </ChButton>
@@ -321,7 +323,7 @@ onMounted(() => {
           <ChButton variant="ghost" size="sm" @click="exportSelected">
             Export
           </ChButton>
-          <ChButton variant="danger" size="sm" @click="deleteSelected">
+          <ChButton v-if="access.hasPermission('groups.delete')" variant="danger" size="sm" @click="deleteSelected">
             <template #icon><X :size="14" /></template>
             Delete
           </ChButton>
@@ -342,7 +344,7 @@ onMounted(() => {
             title="No groups found"
             :description="hasActiveFilters ? 'Try adjusting your filters.' : 'Get started by creating your first group.'"
           >
-            <ChButton v-if="!hasActiveFilters" variant="primary" @click="router.push('/groups/create')">
+            <ChButton v-if="access.hasPermission('groups.create') && !hasActiveFilters" variant="primary" @click="router.push('/groups/create')">
               Create Group
             </ChButton>
             <ChButton v-else variant="ghost" @click="clearFilters">
@@ -397,9 +399,9 @@ onMounted(() => {
                   </button>
                 </template>
                 <ChDropdownItem label="View Group" @click="router.push(`/groups/${group.GroupID}`)" />
-                <ChDropdownItem label="Edit" @click="router.push(`/groups/${group.GroupID}/edit`)" />
+                <ChDropdownItem v-if="access.hasPermission('groups.edit')" label="Edit" @click="router.push(`/groups/${group.GroupID}/edit`)" />
                 <ChDropdownDivider />
-                <ChDropdownItem label="Delete" variant="danger" @click="toggleSelection(group.GroupID)" />
+                <ChDropdownItem v-if="access.hasPermission('groups.delete')" label="Delete" variant="danger" @click="toggleSelection(group.GroupID)" />
               </ChDropdown>
             </div>
           </div>
@@ -459,7 +461,7 @@ onMounted(() => {
               <ChButton size="sm" variant="ghost" @click.stop="router.push(`/groups/${(row as any).GroupID}`)">
                 View
               </ChButton>
-              <ChButton size="sm" variant="ghost" @click.stop="router.push(`/groups/${(row as any).GroupID}/edit`)">
+              <ChButton v-if="access.hasPermission('groups.edit')" size="sm" variant="ghost" @click.stop="router.push(`/groups/${(row as any).GroupID}/edit`)">
                 Edit
               </ChButton>
             </div>
@@ -565,7 +567,7 @@ onMounted(() => {
               <ChButton variant="primary" block @click="router.push(`/groups/${detailGroup.GroupID}`)">
                 View Full Profile
               </ChButton>
-              <ChButton variant="outline" block @click="router.push(`/groups/${detailGroup.GroupID}/edit`)">
+              <ChButton v-if="access.hasPermission('groups.edit')" variant="outline" block @click="router.push(`/groups/${detailGroup.GroupID}/edit`)">
                 Edit Group
               </ChButton>
             </div>

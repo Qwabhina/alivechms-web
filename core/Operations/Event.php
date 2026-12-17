@@ -139,6 +139,7 @@ class Event
       $event = $repo->findById($eventId);
       if (!$event)
          ResponseHelper::error('Event not found', 404);
+      $event['totalAttendees']=(int)$repo->getAttendanceStats($eventId)[0]['total'];
       return $event;
    }
 

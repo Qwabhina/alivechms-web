@@ -17,6 +17,9 @@ import type {
 } from '@/types'
 
 export const roleService = {
+  async branches(): Promise<Array<{id: number; name: string}>> {
+    return (await http.get('role/branches')).data.data
+  },
   // Roles
   async list(): Promise<ApiResponse<Role[]>> {
     return http.get('role/catalog').then((res) => res.data)

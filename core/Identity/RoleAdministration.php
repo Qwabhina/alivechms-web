@@ -9,16 +9,22 @@ final class RoleAdministration extends Administration
 {
     public function permissions(): array
     {
-        return $this->rows("SELECT p.PermissionID id,p.PermissionName name,p.PermissionDescription description,
+        $rows=$this->rows("SELECT p.PermissionID id,p.PermissionName name,p.PermissionDescription description,
             COALESCE(c.CategoryName,'Other') category FROM permission p
             LEFT JOIN permission_category c USING(CategoryID) WHERE p.IsActive=1 ORDER BY category,name");
+        foreach ($rows as &$permission) $permission['reserved']=BranchAccess::reserved($permission['name']);
+        return $rows;
     }
 
     public function catalog(): array
     {
         $roles = $this->rows('SELECT RoleID id,RoleName name,RoleDescription description,
             IsActive is_active,IsSystemRole is_system FROM church_role ORDER BY DisplayOrder,RoleName');
+        $extra=[];
+        foreach ($this->rows('SELECT RoleID,BranchID FROM role_branch ORDER BY BranchID') as $item)
+            $extra[$item['RoleID']][]=(int)$item['BranchID'];
         foreach ($roles as &$role) {
+            $role['branch_ids']=$extra[$role['id']] ?? [];
             $role['is_active'] = (bool)$role['is_active'];
             $role['is_system'] = (bool)$role['is_system'];
         }
@@ -75,9 +81,17 @@ final class RoleAdministration extends Administration
             $id = (int)$this->db->lastInsertId();
         }
         $details = ['name'=>$name,'active'=>$active];
+        if (array_key_exists('branch_ids',$input)) {
+            $branches=$this->ids($input['branch_ids']);
+            $allowed=array_column($this->rows('SELECT BranchID FROM branch WHERE IsActive=1'),'BranchID');
+            if (array_diff($branches,$allowed)) throw new DomainException('Choose active branches only.');
+            $this->rows('DELETE FROM role_branch WHERE RoleID=?',[$id]);
+            foreach ($branches as $branch) $this->rows('INSERT INTO role_branch(RoleID,BranchID) VALUES(?,?)',[$id,$branch]);
+            $details['branch_ids']=$branches;
+        }
         if (array_key_exists('permission_ids',$input)) {
             $ids = $this->ids($input['permission_ids']);
-            $available = array_column($this->permissions(),'id');
+            $available = array_column(array_filter($this->permissions(),fn($p)=>!$p['reserved']),'id');
             if (array_diff($ids,$available)) throw new DomainException('Unknown permission.');
             $this->assertDelegable($ids);
             $this->rows('DELETE FROM role_permission WHERE RoleID=?',[$id]);

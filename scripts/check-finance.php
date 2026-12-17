@@ -33,14 +33,19 @@ $db->beginTransaction();
 try {
     $grants=$db->query('SELECT PermissionName FROM permission JOIN permission_category USING(CategoryID) WHERE CategoryName="Finance" AND IsActive=1')->fetchAll(PDO::FETCH_COLUMN);
     verifyFinance(!array_diff(array_keys(PermissionCatalog::FINANCE),$grants),'Finance grants');
+    $current=getenv('CHECK_CURRENT_EXPENSES')==='1';
+    $baseline=$db->query("SELECT COUNT(*) n,SUM(IF(ApprovalStatus='Approved',ExpAmount,0)) approved FROM expense WHERE FiscalYearID=1 AND Deleted=0")->fetch();
+    $initial=$current?(int)$baseline['n']:16;
+    $approved=$current?(float)$baseline['approved']:3210;
     $e=Expense::get(2);
-    verifyFinance($e['ExpenseStatus']==='Pending' && (float)$e['ExpenseAmount']===140.0,'pending detail');
+    verifyFinance($e['ExpenseStatus']===($current?$db->query('SELECT ApprovalStatus FROM expense WHERE ExpID=2')->fetchColumn():'Pending') && (float)$e['ExpenseAmount']===140.0,'seed expense detail');
     $base=['fiscal_year_id'=>1,'amount'=>'1.23','title'=>'Test','category_id'=>1,'expense_date'=>$year];
     rejectFinance(fn()=>$w->expense('create',0,$base+['branch_id'=>2]),'branch mismatch');
     rejectFinance(fn()=>$w->expense('create',0,['fiscal_year_id'=>3]+$base),'closed fiscal year');
     rejectFinance(fn()=>$w->expense('create',0,['expense_date'=>'2024-01-01']+$base),'outside fiscal year');
     foreach (['approve','reject','cancel','delete'] as $action) {
         $id=$w->expense('create',0,$base)['expense_id'];
+        verifyFinance(Expense::get($id)['ExpenseStatus']==='Pending','pending detail');
         $w->expense('update',$id,['amount'=>'9.56']);
         verifyFinance((float)Expense::get($id)['ExpenseAmount']===9.56,'expense edit');
         if (in_array($action,['approve','reject'])) {
@@ -50,8 +55,8 @@ try {
         } else $w->expense($action,$id,[]);
         rejectFinance(fn()=>$w->expense('review',$id,['action'=>'approve']),'immutable '.$action);
     }
-    verifyFinance(Expense::getStats(1)['total_count']===19,'exclude deleted');
-    verifyFinance(round(Finance::getIncomeStatement(1)['totals']['net'],2)===5075.44,'approved spending only');
+    verifyFinance(Expense::getStats(1)['total_count']===$initial+3,'exclude deleted');
+    verifyFinance(round(Finance::getIncomeStatement(1)['totals']['net'],2)===round(8295-$approved-9.56,2),'approved spending only');
     verifyFinance((float)Budget::get(1)['TotalAmount']===24000.0,'seeded budget');
     $line=['category'=>'Lights','subcategory_id'=>1,'amount'=>'3.01'];
     foreach (['approve','reject'] as $action) {

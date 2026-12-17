@@ -105,7 +105,7 @@ class PledgeRoutes extends BaseRoute
          // RECORD PAYMENT
          $method === 'POST' && $pathParts[0] === 'pledge' && ($pathParts[1] ?? '') === 'payment' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('pledges.record_payment');
+            self::authorize('pledges.pay');
             $pledgeId = self::getIdFromPath($pathParts, 2, 'Pledge ID');
             $payload = self::getPayload();
             $result = Pledge::recordPayment($pledgeId, $payload);

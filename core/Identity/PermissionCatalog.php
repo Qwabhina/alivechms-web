@@ -6,14 +6,75 @@ namespace AliveChMS\Core\Identity;
 /** Shared by the demo seeder, migration and access checks. */
 final class PermissionCatalog
 {
+    // Replacement grants are copied only from a role's existing permissions.
+    public const REPLACEMENTS = [
+        'roles.manage'=>['roles.view','roles.create','roles.edit','roles.delete','roles.grant','roles.assign'],
+        'users.manage'=>['users.view','users.create','users.activate','users.deactivate','users.reset','users.revoke'],
+        'groups.manage'=>['groups.create','groups.edit','groups.delete','groups.add','groups.remove'],
+        'visitors.manage'=>['visitors.follow','visitors.visit','visitors.convert'],
+        'milestones.manage'=>['milestones.create','milestones.edit','milestones.archive'],
+        'volunteers.manage'=>['volunteers.create','volunteers.end','volunteers.edit'],
+        'templates.manage'=>['templates.create','templates.edit','templates.archive'],
+        'assets.manage'=>['assets.create','assets.edit','assets.retire'],
+        'maintenance.manage'=>['maintenance.create','maintenance.edit'],
+        'sermons.manage'=>['sermons.create','sermons.edit','sermons.archive'],
+        'communications.compose'=>['communications.create','communications.edit'],
+        'pledges.record_payment'=>['pledges.pay'],
+        'documents.manage_all'=>['documents.override'],
+        'reports.super_admin'=>['reports.dashboard'],
+        'view_roles'=>['roles.view'],
+        'members.view'=>['members.view','families.view'],
+        'members.create'=>['members.create','families.create'],
+        'members.edit'=>['members.edit','families.edit','families.add','families.remove','families.relationship'],
+        'members.delete'=>['members.delete','families.delete'],
+        'events.edit'=>['events.edit','events.assign','events.remove','events.complete'],
+        'expenses.edit'=>['expenses.edit','expenses.cancel','expenses.upload','expenses.remove'],
+        'budgets.edit'=>['budgets.edit','budgets.add','budgets.remove'],
+        'reports.view'=>[],
+        'reports.'=>[],
+        'finances.reports'=>['reports.income','reports.variance','reports.spending','reports.giving','reports.balance'],
+    ];
+
+    public static function actions(): array
+    {
+        return array_unique(array_merge(...array_values(self::REPLACEMENTS)));
+    }
+
+    public const OPERATIONS = [
+        'milestones.view'=>'View member milestones',
+        'volunteers.view'=>'View volunteer qualifications',
+        'attendance.view'=>'View member attendance registers',
+        'attendance.record'=>'Record and correct attendance',
+        'visitors.convert'=>'Link visitors to registered members',
+        'communications.view'=>'Read messages and their audiences',
+        'communications.simulate'=>'Simulate delivery without contacting recipients',
+        'communications.send'=>'Queue live deliveries when enabled by the installation',
+        'communications.history'=>'View individual delivery history',
+        'templates.view'=>'Read message templates',
+        'assets.view'=>'View inventory and assigned custodians',
+        'maintenance.view'=>'View service history and scheduled maintenance',
+        'sermons.view'=>'Browse sermons and media links',
+        'visitors.delete'=>'Archive visitor records',
+        'documents.delete'=>'Archive documents',
+    ];
+
+    public const ANALYTICS = [
+        'reports.membership'=>'View, print and export aggregate membership reports within the selected scope',
+        'reports.attendance'=>'View, print and export aggregate event attendance reports within the selected scope',
+        'reports.income'=>'View income statement',
+        'reports.variance'=>'View budget vs actual',
+        'reports.spending'=>'View expense summary',
+        'reports.giving'=>'View contribution summary',
+        'reports.balance'=>'View balance sheet',
+    ];
+
     public const FINANCE = [
         'budgets.view'=>'Browse budgets, items and decisions',
         'budgets.create'=>'Create draft budgets',
         'budgets.edit'=>'Edit draft budgets and their line items',
         'budgets.submit'=>'Submit budgets for review',
         'budgets.approve'=>'Approve or reject submitted budgets',
-        'finances.reports'=>'Read branch financial reports',
-        'expenses.edit'=>'Edit or cancel pending expenses',
+        'expenses.edit'=>'Edit pending expenses',
     ];
 
     public const SETTINGS = [
@@ -42,7 +103,8 @@ final class PermissionCatalog
             'members','visitors','families','milestones'=>'People',
             'groups','volunteers'=>'Groups & Volunteers',
             'events','attendance'=>'Events & Attendance',
-            'documents','assets','sermons'=>'Resources',
+            'communications','templates'=>'Communications',
+            'documents','assets','maintenance','sermons'=>'Resources',
             'reports'=>'Dashboard & Reports',
             default=>null,
         };
@@ -50,16 +112,23 @@ final class PermissionCatalog
 
     public static function description(string $key): string
     {
-        return self::FINANCE[$key] ?? self::SETTINGS[$key] ?? match ($key) {
-            'reports.super_admin'=>'Access the Super Admin dashboard',
-            'view_roles'=>'View individual role details',
-            'users.manage'=>'Manage system access and credentials',
-            'roles.manage'=>'Manage roles and assign permissions',
+        return self::OPERATIONS[$key] ?? self::ANALYTICS[$key] ?? self::FINANCE[$key] ?? self::SETTINGS[$key] ?? match ($key) {
+            'reports.dashboard'=>'Access the Super Admin dashboard',
+            'roles.view'=>'Browse roles and permission assignments',
+            'roles.grant'=>'Change the permissions granted to a role',
+            'roles.assign'=>'Assign roles to system users',
+            'users.reset'=>'Reset account passwords',
+            'documents.override'=>'Access private documents within the current scope',
+            'pledges.pay'=>'Record a pledge payment',
+            'budgets.add'=>'Add a budget item',
+            'budgets.remove'=>'Remove a budget item',
+            'expenses.remove'=>'Remove expense proof',
+            'expenses.upload'=>'Upload expense proof',
+            'families.relationship'=>'Change family relationships',
+            'visitors.follow'=>'Record visitor follow-up',
             'audit.view'=>'Browse system-wide audit history',
-            'groups.manage'=>'Create, edit and remove groups',
             'finances.view'=>'View financial records',
             'settings.edit'=>'Update general settings',
-            'groups.create','groups.edit'=>'Legacy grant retained for compatibility',
             default=>ucfirst(str_replace('_',' ',explode('.',$key)[1] ?? 'view')).' '.str_replace('_',' ',explode('.',$key)[0]),
         };
     }

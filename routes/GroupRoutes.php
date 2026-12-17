@@ -60,7 +60,7 @@ class GroupRoutes extends BaseRoute
          // CREATE GROUP
          $method === 'POST' && $path === 'group/create' => (function () {
             self::authenticate();
-            self::authorize('groups.manage');
+            self::authorize('groups.create');
 
             $payload = self::getPayload();
 
@@ -71,7 +71,7 @@ class GroupRoutes extends BaseRoute
          // UPDATE GROUP
          $method === 'PUT' && $pathParts[0] === 'group' && ($pathParts[1] ?? '') === 'update' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('groups.manage');
+            self::authorize('groups.edit');
 
             $groupId = self::getIdFromPath($pathParts, 2, 'Group ID');
 
@@ -84,7 +84,7 @@ class GroupRoutes extends BaseRoute
          // DELETE GROUP
          $method === 'DELETE' && $pathParts[0] === 'group' && ($pathParts[1] ?? '') === 'delete' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('groups.manage');
+            self::authorize('groups.delete');
 
             $groupId = self::getIdFromPath($pathParts, 2, 'Group ID');
 
@@ -137,7 +137,7 @@ class GroupRoutes extends BaseRoute
          // ADD MEMBER TO GROUP
          $method === 'POST' && $pathParts[0] === 'group' && ($pathParts[1] ?? '') === 'addMember' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('groups.manage');
+            self::authorize('groups.add');
 
             $groupId = self::getIdFromPath($pathParts, 2, 'Group ID');
 
@@ -152,7 +152,7 @@ class GroupRoutes extends BaseRoute
          // REMOVE MEMBER FROM GROUP
          $method === 'DELETE' && $pathParts[0] === 'group' && ($pathParts[1] ?? '') === 'removeMember' && isset($pathParts[2], $pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('groups.manage');
+            self::authorize('groups.remove');
 
             $groupId = self::getIdFromPath($pathParts, 2, 'Group ID');
             $memberId = self::getIdFromPath($pathParts, 3, 'Member ID');

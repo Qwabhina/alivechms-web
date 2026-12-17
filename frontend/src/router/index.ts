@@ -10,6 +10,7 @@
  */
 
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { reportGrants } from './financialReports'
 import { registerGuards } from './guards'
 import {
   LayoutDashboard,
@@ -62,7 +63,7 @@ const router = createRouter({
           name: 'dashboard',
           component: () => import('@/views/dashboard/DashboardView.vue'),
           meta: {
-            permission: 'reports.super_admin',
+            permission: 'reports.dashboard',
             title: 'Dashboard',
             icon: LayoutDashboard,
           },
@@ -95,7 +96,7 @@ const router = createRouter({
           component: () => import('@/views/members/MemberCreateView.vue'),
           meta: {
             sidebarParent: 'members-directory',
-            permission: 'members.view',
+            permission: 'members.create',
             title: 'Add Member',
             icon: Users,
           },
@@ -123,13 +124,80 @@ const router = createRouter({
           },
         },
 
+        {
+          path: 'people/visitors', name: 'ops-visitors',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'visitors' },
+          meta: { permission: 'visitors.view', title: 'Visitors & Follow-up' },
+        },
+        {
+          path: 'people/milestones', name: 'ops-milestones',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'milestones' },
+          meta: { permission: 'milestones.view', title: 'Milestones' },
+        },
+        {
+          path: 'groups/volunteers', name: 'ops-volunteers',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'volunteers' },
+          meta: { permission: 'volunteers.view', title: 'Volunteers' },
+        },
+        {
+          path: 'events/attendance', name: 'ops-attendance',
+          component: () => import('@/views/operations/AttendanceView.vue'),
+          props: { module: 'attendance' },
+          meta: { permission: 'attendance.view', title: 'Attendance' },
+        },
+        {
+          path: 'communications/messages', name: 'ops-messages',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'messages' },
+          meta: { permission: 'communications.view', title: 'Messages' },
+        },
+        {
+          path: 'communications/templates', name: 'ops-templates',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'templates' },
+          meta: { permission: 'templates.view', title: 'Templates' },
+        },
+        {
+          path: 'communications/history', name: 'ops-history',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'history' },
+          meta: { permission: 'communications.history', title: 'Delivery History' },
+        },
+        {
+          path: 'resources/documents', name: 'ops-documents',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'documents' },
+          meta: { permission: 'documents.view', title: 'Documents' },
+        },
+        {
+          path: 'resources/assets', name: 'ops-assets',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'assets' },
+          meta: { permission: 'assets.view', title: 'Assets' },
+        },
+        {
+          path: 'resources/maintenance', name: 'ops-maintenance',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'maintenance' },
+          meta: { permission: 'maintenance.view', title: 'Maintenance' },
+        },
+        {
+          path: 'resources/sermons', name: 'ops-sermons',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'sermons' },
+          meta: { permission: 'sermons.view', title: 'Sermons' },
+        },
+
         /* Users */
         {
           path: 'users',
           name: 'users',
           component: () => import('@/views/users/UserListView.vue'),
           meta: {
-            permission: 'users.manage',
+            permission: 'users.view',
             title: 'User Management',
             icon: UserCog,
           },
@@ -145,7 +213,7 @@ const router = createRouter({
           name: 'user-roles',
           component: () => import('@/views/users/UserRolesView.vue'),
           meta: {
-            permission: 'roles.manage',
+            permission: 'roles.view',
             title: 'Roles & Permissions',
             icon: Shield,
           },
@@ -158,7 +226,7 @@ const router = createRouter({
           name: 'families',
           component: () => import('@/views/families/FamilyDirectoryView.vue'),
           meta: {
-            permission: 'members.view',
+            permission: 'families.view',
             title: 'Families',
             icon: UserCircle,
           },
@@ -169,7 +237,7 @@ const router = createRouter({
           component: () => import('@/views/families/FamilyCreateView.vue'),
           meta: {
             sidebarParent: 'families',
-            permission: 'members.create',
+            permission: 'families.create',
             title: 'Add Family',
             icon: UserCircle,
           },
@@ -180,7 +248,7 @@ const router = createRouter({
           component: () => import('@/views/families/FamilyDetailView.vue'),
           meta: {
             sidebarParent: 'families',
-            permission: 'members.view',
+            permission: 'families.view',
             title: 'Family Profile',
             icon: UserCircle,
           },
@@ -191,7 +259,7 @@ const router = createRouter({
           component: () => import('@/views/families/FamilyEditView.vue'),
           meta: {
             sidebarParent: 'families',
-            permission: 'members.edit',
+            permission: 'families.edit',
             title: 'Edit Family',
             icon: UserCircle,
           },
@@ -215,7 +283,7 @@ const router = createRouter({
           component: () => import('@/views/groups/GroupCreateView.vue'),
           meta: {
             sidebarParent: 'groups',
-            permission: 'groups.manage',
+            permission: 'groups.create',
             title: 'Create Group',
             icon: Users,
           },
@@ -237,7 +305,7 @@ const router = createRouter({
           component: () => import('@/views/groups/GroupEditView.vue'),
           meta: {
             sidebarParent: 'groups',
-            permission: 'groups.manage',
+            permission: 'groups.edit',
             title: 'Edit Group',
             icon: Users,
           },
@@ -350,9 +418,21 @@ const router = createRouter({
           meta: { permission: 'pledges.view', title: 'Pledges & Payments' },
         },
         {
+          path: 'reports/membership', name: 'membership-report',
+          component: () => import('@/views/reports/AnalyticsView.vue'),
+          props: { kind: 'membership' },
+          meta: { permission: 'reports.membership', title: 'Membership Report' },
+        },
+        {
+          path: 'reports/attendance', name: 'attendance-report',
+          component: () => import('@/views/reports/AnalyticsView.vue'),
+          props: { kind: 'attendance' },
+          meta: { permission: 'reports.attendance', title: 'Attendance Report' },
+        },
+        {
           path: 'reports/finance', name: 'finance-reports',
           component: () => import('@/views/finance/ReportsView.vue'),
-          meta: { permission: 'finances.reports', title: 'Financial Reports' },
+          meta: { anyPermission: reportGrants, title: 'Financial Reports' },
         },
         /* Finance — Expenses */
         {
@@ -453,6 +533,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     requiresAuth?: boolean
     permission?: string
+    anyPermission?: string[]
     sidebarParent?: string
     /** Human-readable page name shown in the topbar and browser tab. */
     title?: string

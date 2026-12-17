@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth.store'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { familyService } from '@/services/family.service'
@@ -34,6 +35,7 @@ type ViewMode = 'list' | 'grid' | 'detail'
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
+const access = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 
@@ -220,7 +222,7 @@ onMounted(() => {
   <div class="directory-view">
     <ChPageHeader title="Families Directory" subtitle="Manage church families and their members.">
       <template #actions>
-        <ChButton variant="primary" @click="router.push('/families/create')">
+        <ChButton v-if="access.hasPermission('families.create')" variant="primary" @click="router.push('/families/create')">
           <template #icon><Plus :size="18" /></template>
           Create Family
         </ChButton>
@@ -324,7 +326,7 @@ onMounted(() => {
           <ChButton variant="ghost" size="sm" @click="exportSelected">
             Export
           </ChButton>
-          <ChButton variant="danger" size="sm" @click="deleteSelected">
+          <ChButton v-if="access.hasPermission('families.delete')" variant="danger" size="sm" @click="deleteSelected">
             <template #icon><X :size="14" /></template>
             Delete
           </ChButton>
@@ -345,7 +347,7 @@ onMounted(() => {
             title="No families found"
             :description="hasActiveFilters ? 'Try adjusting your filters.' : 'Get started by creating your first family.'"
           >
-            <ChButton v-if="!hasActiveFilters" variant="primary" @click="router.push('/families/create')">
+            <ChButton v-if="access.hasPermission('families.create') && !hasActiveFilters" variant="primary" @click="router.push('/families/create')">
               Create Family
             </ChButton>
             <ChButton v-else variant="ghost" @click="clearFilters">
@@ -399,9 +401,9 @@ onMounted(() => {
                   </button>
                 </template>
                 <ChDropdownItem label="View Family" @click="router.push(`/families/${family.FamilyID}`)" />
-                <ChDropdownItem label="Edit" @click="router.push(`/families/${family.FamilyID}/edit`)" />
+                <ChDropdownItem v-if="access.hasPermission('families.edit')" label="Edit" @click="router.push(`/families/${family.FamilyID}/edit`)" />
                 <ChDropdownDivider />
-                <ChDropdownItem label="Delete" variant="danger" @click="toggleSelection(family.FamilyID)" />
+                <ChDropdownItem v-if="access.hasPermission('families.delete')" label="Delete" variant="danger" @click="toggleSelection(family.FamilyID)" />
               </ChDropdown>
             </div>
           </div>
@@ -471,7 +473,7 @@ onMounted(() => {
               <ChButton size="sm" variant="ghost" @click.stop="router.push(`/families/${(row as any).FamilyID}`)">
                 View
               </ChButton>
-              <ChButton size="sm" variant="ghost" @click.stop="router.push(`/families/${(row as any).FamilyID}/edit`)">
+              <ChButton v-if="access.hasPermission('families.edit')" size="sm" variant="ghost" @click.stop="router.push(`/families/${(row as any).FamilyID}/edit`)">
                 Edit
               </ChButton>
             </div>
@@ -587,7 +589,7 @@ onMounted(() => {
               <ChButton variant="primary" block @click="router.push(`/families/${detailFamily.FamilyID}`)">
                 View Full Profile
               </ChButton>
-              <ChButton variant="outline" block @click="router.push(`/families/${detailFamily.FamilyID}/edit`)">
+              <ChButton v-if="access.hasPermission('families.edit')" variant="outline" block @click="router.push(`/families/${detailFamily.FamilyID}/edit`)">
                 Edit Family
               </ChButton>
             </div>

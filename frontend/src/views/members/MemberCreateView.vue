@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth.store'
 import { useRouter } from 'vue-router'
 import { memberService } from '@/services/member.service'
 import {
@@ -37,6 +38,7 @@ function getApiError(err: unknown, fallback: string): string {
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
+const access = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 
@@ -542,7 +544,7 @@ onMounted(loadLookupData)
             <span class="section-title">System Access (Optional)</span>
           </template>
 
-          <div class="access-intro">
+          <div v-if="access.hasPermission('users.create')" class="access-intro">
             <p class="access-description">
               Create login credentials for this member to access the system. 
               This step is optional — you can skip it and the member will be registered without system access.
@@ -560,6 +562,7 @@ onMounted(loadLookupData)
             </div>
           </div>
 
+          <p v-else>Account creation requires permission from a Super Admin. Continue to register the member without login access.</p>
           <div v-if="form.create_account" class="form-grid mt-4">
             <!-- Username -->
             <ChFormField

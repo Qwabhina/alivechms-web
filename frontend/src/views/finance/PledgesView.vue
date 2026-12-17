@@ -182,7 +182,7 @@ function save() {
           <ChButton v-if="can('pledges.edit')" variant="outline" @click="edit('Edit pledge')"
             >Edit pledge</ChButton
           >
-          <ChButton v-if="can('pledges.record_payment')" @click="edit('Record payment')"
+          <ChButton v-if="can('pledges.pay')" @click="edit('Record payment')"
             >Record payment</ChButton
           >
         </div>

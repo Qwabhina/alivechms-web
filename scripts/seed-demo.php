@@ -13,7 +13,7 @@ if ($_ENV['APP_ENV'] !== 'development' || !in_array($_ENV['DB_HOST'], ['localhos
     || !in_array($_ENV['DB_NAME'], ['alivechms','alive_chms','alivechms_test'], true)) {
     throw new RuntimeException('Local OneChurch development databases only.');
 }
-$db = new PDO('mysql:host='.$_ENV['DB_HOST'].';dbname='.$_ENV['DB_NAME'].';charset=utf8mb4',
+$db = new PDO('mysql:host='.$_ENV['DB_HOST'].';port='.(int)($_ENV['DB_PORT'] ?? 3306).';dbname='.$_ENV['DB_NAME'].';charset=utf8mb4',
     $_ENV['DB_USER'], $_ENV['DB_PASS'], [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $db->exec("SET SESSION sql_mode='STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION'");
 if (!$db->query("SELECT GET_LOCK('onechurch_demo_seed', 3)")->fetchColumn()) {
@@ -44,6 +44,7 @@ $add = function(string $table, string $columns, ...$values) use ($db,&$statement
     $statements[$sql] ??= $db->prepare($sql);
     $statements[$sql]->execute($values);
 };
+require $root.'/migrations/operational_storage.php';
 $db->beginTransaction();
 try {
     foreach ([
@@ -104,12 +105,13 @@ try {
         $add('church_role','RoleID,RoleName,IsSystemRole,DisplayOrder',$i+1,$role,$i===0?1:0,$i+1);
     $add('member_role','MbrID,RoleID,StartDate',1,1,$date(-365));
     // Keep legacy grants even when no current route references them.
-    $perms=array_fill_keys(['reports.view','groups.create','groups.edit','expenses.edit'], true);
+    $perms=array_fill_keys(['groups.create','groups.edit','expenses.edit'], true);
     foreach (array_merge(glob($root.'/routes/*.php'),[$root.'/frontend/src/router/index.ts']) as $file) {
-        preg_match_all("~(?:authorize\(\s*|permission:\s*)['\"]([\w.-]+)['\"]~",file_get_contents($file),$matches);
+        preg_match_all("~(?:authorize\(\s*|permission:\s*)['\"]([\w-]+(?:\.[\w-]+)*)['\"]~",file_get_contents($file),$matches);
         foreach ($matches[1] as $p) $perms[$p]=true;
     }
-    $perms += \AliveChMS\Core\Identity\PermissionCatalog::SETTINGS + \AliveChMS\Core\Identity\PermissionCatalog::FINANCE;
+    $perms += \AliveChMS\Core\Identity\PermissionCatalog::SETTINGS + \AliveChMS\Core\Identity\PermissionCatalog::FINANCE + \AliveChMS\Core\Identity\PermissionCatalog::ANALYTICS + \AliveChMS\Core\Identity\PermissionCatalog::OPERATIONS;
+    $perms += array_fill_keys(\AliveChMS\Core\Identity\PermissionCatalog::actions(),true);
     ksort($perms);
     $categories=[];
     foreach (array_keys($perms) as $i=>$p) {
@@ -121,6 +123,7 @@ try {
         $add('permission','PermissionID,PermissionName,CategoryID,PermissionDescription',$i+1,$p,$categories[$category],\AliveChMS\Core\Identity\PermissionCatalog::description($p));
         $add('role_permission','RoleID,PermissionID',1,$i+1);
     }
+    $add('communication_status','StatusID,StatusName',5,'Simulated');
     foreach (['Utilities','Outreach','Maintenance','Transport'] as $i=>$name)
         $add('budget_item_category','SubcategoryID,CategoryType,SubcategoryName',$i+1,'Expense',$name);
     foreach ([1,2] as $b) {
@@ -193,6 +196,7 @@ try {
     if ($count!==count($perms) || $count<10) throw new RuntimeException('RBAC check failed.');
     if (($argv[1]??'')==='--commit') {
         $db->commit();
+        require $root.'/migrations/branch_access.php';
         echo "Committed";
     } else {
         $db->rollBack();

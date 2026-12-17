@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth.store'
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { groupService } from '@/services/group.service'
@@ -9,6 +10,7 @@ import type { GroupMember } from '@/types/operations'
 import { ArrowLeft, Edit, Trash2, UserPlus, Users, Crown, Check, MoreVertical } from '@lucide/vue'
 
 const route = useRoute()
+const access = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 const groupId = Number(route.params.id)
@@ -150,11 +152,11 @@ onMounted(loadGroup)
               <template #icon><ArrowLeft :size="18" /></template>
               Back
             </ChButton>
-            <ChButton variant="outline" @click="navigateToEdit">
+            <ChButton v-if="access.hasPermission('groups.edit')" variant="outline" @click="navigateToEdit">
               <template #icon><Edit :size="18" /></template>
               Edit
             </ChButton>
-            <ChButton variant="danger" @click="confirmDelete">
+            <ChButton v-if="access.hasPermission('groups.delete')" variant="danger" @click="confirmDelete">
               <template #icon><Trash2 :size="18" /></template>
               Delete
             </ChButton>
@@ -202,7 +204,7 @@ onMounted(loadGroup)
                   <ChBadge variant="secondary" size="sm">{{ members.length }}</ChBadge>
                 </h2>
               </div>
-              <ChButton variant="primary" size="sm" @click="openAddMemberModal">
+              <ChButton v-if="access.hasPermission('groups.add')" variant="primary" size="sm" @click="openAddMemberModal">
                 <template #icon><UserPlus :size="16" /></template>
                 Add Member
               </ChButton>
@@ -238,7 +240,7 @@ onMounted(loadGroup)
                     @click="router.push(`/members/${member.MemberID}`)"
                   />
                   <ChDropdownDivider />
-                  <ChDropdownItem
+                  <ChDropdownItem v-if="access.hasPermission('groups.remove')"
                     label="Remove from Group"
                     variant="danger"
                     @click="handleRemoveMember(member.MemberID)"
@@ -253,7 +255,7 @@ onMounted(loadGroup)
                 title="No members yet"
                 description="This group doesn't have any members. Click 'Add Member' to get started."
               >
-                <ChButton variant="primary" size="sm" @click="openAddMemberModal">
+                <ChButton v-if="access.hasPermission('groups.add')" variant="primary" size="sm" @click="openAddMemberModal">
                   <template #icon><UserPlus :size="16" /></template>
                   Add First Member
                 </ChButton>

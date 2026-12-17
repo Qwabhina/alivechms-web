@@ -14,7 +14,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authService } from '@/services/auth.service'
 import { configureAuth } from '@/services/http'
-import type { AuthUser } from '@/types/auth'
+import type { AuthUser, RefreshResponse } from '@/types/auth'
 import type { AxiosError } from 'axios'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -55,6 +55,16 @@ export const useAuthStore = defineStore('auth', () => {
 
   /* ── Actions ──────────────────────────────────────────────────── */
 
+  function applySession(payload: RefreshResponse) {
+    accessToken.value = payload.access_token
+    refreshToken.value = payload.refresh_token ?? null
+    csrfToken.value = payload.csrf_token
+    user.value = payload.user
+    permissions.value = payload.user.permissions ?? []
+    if (payload.user.active_branch) sessionStorage.setItem('onechurch.branch', String(payload.user.active_branch))
+    else sessionStorage.removeItem('onechurch.branch')
+  }
+
   /**
    * Login with credentials.
    */
@@ -70,11 +80,7 @@ export const useAuthStore = defineStore('auth', () => {
         return false
       }
 
-      accessToken.value = payload.access_token
-      refreshToken.value = payload.refresh_token ?? ''
-      csrfToken.value = payload.csrf_token
-      user.value = payload.user
-      permissions.value = payload.user?.permissions ?? []
+      applySession(payload)
 
       return true
     } catch (err) {
@@ -96,11 +102,7 @@ export const useAuthStore = defineStore('auth', () => {
       const payload = res?.data
       if (!payload) return false
 
-      accessToken.value = payload.access_token
-      csrfToken.value = payload.csrf_token
-      user.value = payload.user
-      permissions.value = payload.user?.permissions ?? []
-      refreshToken.value = payload.refresh_token ?? ''
+      applySession(payload)
 
       return true
     } catch {
@@ -129,7 +131,9 @@ export const useAuthStore = defineStore('auth', () => {
    */
   function clearAuthState() {
     accessToken.value = null
+    refreshToken.value = null
     csrfToken.value = null
+    sessionStorage.removeItem('onechurch.branch')
     user.value = null
     permissions.value = []
     error.value = null
@@ -140,10 +144,7 @@ export const useAuthStore = defineStore('auth', () => {
   configureAuth({
     getAccessToken: () => accessToken.value,
     getCsrfToken: () => csrfToken.value,
-    onRefreshSuccess: (newAccessToken: string, newCsrfToken: string) => {
-      accessToken.value = newAccessToken
-      csrfToken.value = newCsrfToken
-    },
+    onRefreshSuccess: applySession,
     onAuthFailure: () => {
       clearAuthState()
       // Navigation to /login is handled by the router guard

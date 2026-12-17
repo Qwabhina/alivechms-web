@@ -109,7 +109,7 @@ class VisitorRoutes extends BaseRoute
          // ASSIGN FOLLOW-UP
          $method === 'POST' && $pathParts[0] === 'visitor' && ($pathParts[1] ?? '') === 'assign-followup' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('visitors.manage');
+            self::authorize('visitors.follow');
 
             $visitorId = self::getIdFromPath($pathParts, 2, 'Visitor ID');
             $payload = self::getPayload(['member_id' => 'required|numeric']);
@@ -121,7 +121,7 @@ class VisitorRoutes extends BaseRoute
          // RECORD RETURN VISIT
          $method === 'POST' && $pathParts[0] === 'visitor' && ($pathParts[1] ?? '') === 'return-visit' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('visitors.manage');
+            self::authorize('visitors.visit');
 
             $visitorId = self::getIdFromPath($pathParts, 2, 'Visitor ID');
             $payload = self::getPayload(['visit_date' => 'required|date']);
@@ -153,7 +153,7 @@ class VisitorRoutes extends BaseRoute
          // CONVERT VISITOR TO MEMBER
          $method === 'POST' && $pathParts[0] === 'visitor' && ($pathParts[1] ?? '') === 'convert' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('visitors.manage');
+            self::authorize('visitors.convert');
 
             $visitorId = self::getIdFromPath($pathParts, 2, 'Visitor ID');
             $payload = self::getPayload();

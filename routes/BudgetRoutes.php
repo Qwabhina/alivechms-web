@@ -127,7 +127,7 @@ class BudgetRoutes extends BaseRoute
          // ADD BUDGET ITEM
          $method === 'POST' && $pathParts[0] === 'budget' && ($pathParts[1] ?? '') === 'item' && ($pathParts[2] ?? '') === 'add' && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('budgets.edit');
+            self::authorize('budgets.add');
 
             $budgetId = self::getIdFromPath($pathParts, 3, 'Budget ID');
 
@@ -154,7 +154,7 @@ class BudgetRoutes extends BaseRoute
          // DELETE BUDGET ITEM
          $method === 'DELETE' && $pathParts[0] === 'budget' && ($pathParts[1] ?? '') === 'item' && ($pathParts[2] ?? '') === 'delete' && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('budgets.edit');
+            self::authorize('budgets.remove');
 
                $budgetId = self::getIdFromPath($pathParts, 3, 'Budget ID');
                $itemId = self::getIdFromPath($pathParts, 4, 'Item ID');

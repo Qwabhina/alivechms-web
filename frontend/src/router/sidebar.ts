@@ -1,6 +1,7 @@
 import type { Router, RouteLocationResolved } from 'vue-router'
 import type { NavItem } from '@/design-system'
 import {
+  UserPlus, Award, HeartHandshake, Mail, FileText, History, Files, Package, Wrench, Mic,
   ChartColumn, ClipboardCheck, Calculator, HandCoins, Gauge, UsersRound, Users, Contact, Home, CalendarDays, Wallet,
   PiggyBank, Receipt, UserCog, Shield, Settings, ScrollText, Building2, CalendarRange, ListTree,
 } from '@lucide/vue'
@@ -16,12 +17,16 @@ const sections: Section[] = [
     { name: 'members', label: 'Membership Overview', icon: Users },
     { name: 'members-directory', label: 'Member Directory', icon: Contact },
     { name: 'families', label: 'Families', icon: Home },
+    { name: 'ops-visitors', label: 'Visitors & Follow-up', icon: UserPlus },
+    { name: 'ops-milestones', label: 'Milestones', icon: Award },
   ] },
-  { label: 'Groups', icon: UsersRound, links: [
+  { label: 'Groups & Volunteers', icon: UsersRound, links: [
     { name: 'groups', label: 'Group Directory', icon: UsersRound },
+    { name: 'ops-volunteers', label: 'Volunteers', icon: HeartHandshake },
   ] },
-  { label: 'Events', icon: CalendarDays, links: [
+  { label: 'Events & Attendance', icon: CalendarDays, links: [
     { name: 'events', label: 'Event Directory', icon: CalendarDays },
+    { name: 'ops-attendance', label: 'Attendance', icon: ClipboardCheck },
   ] },
   { label: 'Finance', icon: Wallet, links: [
     { name: 'contributions', label: 'Contributions', icon: PiggyBank },
@@ -31,7 +36,20 @@ const sections: Section[] = [
     { name: 'pledges', label: 'Pledges & Payments', icon: HandCoins },
   ] },
   { label: 'Reports', icon: ChartColumn, links: [
+    { name: 'membership-report', label: 'Membership Report', icon: UsersRound },
+    { name: 'attendance-report', label: 'Attendance Report', icon: CalendarDays },
     { name: 'finance-reports', label: 'Financial Reports', icon: ChartColumn },
+  ] },
+  { label: 'Communications', icon: Mail, links: [
+    { name: 'ops-messages', label: 'Messages', icon: Mail },
+    { name: 'ops-templates', label: 'Templates', icon: FileText },
+    { name: 'ops-history', label: 'Delivery History', icon: History },
+  ] },
+  { label: 'Resources', icon: Files, links: [
+    { name: 'ops-documents', label: 'Documents', icon: Files },
+    { name: 'ops-assets', label: 'Assets', icon: Package },
+    { name: 'ops-maintenance', label: 'Maintenance', icon: Wrench },
+    { name: 'ops-sermons', label: 'Sermons', icon: Mic },
   ] },
   { label: 'Administration', icon: UserCog, links: [
     { name: 'users', label: 'System Users', icon: UserCog },
@@ -53,7 +71,7 @@ export function sidebarItems(router: Router, allowed: (permission: string) => bo
     const children: NavItem[] = []
     for (const link of links) {
       const { path, meta } = router.resolve({ name: link.name })
-      if (meta.permission && allowed(meta.permission) && (!meta.alsoRequires || allowed(String(meta.alsoRequires)))) {
+      if ((meta.anyPermission?.some(allowed) || (meta.permission && allowed(meta.permission))) && (!meta.alsoRequires || allowed(String(meta.alsoRequires)))) {
         children.push({ label: link.label, icon: link.icon, to: path })
       }
     }

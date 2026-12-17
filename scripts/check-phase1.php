@@ -51,6 +51,9 @@ function check(string $case, callable $test): void
 if ($copy === '') $db->exec('SET TRANSACTION READ ONLY');
 $db->beginTransaction();
 try {
+    $approved = getenv('CHECK_CURRENT_EXPENSES')==='1'
+        ? (float)$db->query("SELECT SUM(ExpAmount) FROM expense WHERE FiscalYearID=1 AND ApprovalStatus='Approved' AND Deleted=0")->fetchColumn()
+        : 3210;
     $events = new EventRepository();
     $groups = new GroupRepository();
     $reports = new ReportingRepository();
@@ -76,16 +79,16 @@ try {
     check('group name', fn()=> $groups->findAll(1,0,['name'=>'Choir'])['total']===2);
     check('group type', fn()=> $groups->findAll(10,0,['type_id'=>999])['total']===0);
     check('combined group filters', fn()=> $groups->findAll(10,0,['name'=>'Tema','type_id'=>2])['total']===1);
-    check('budget vs actual',function()use($reports){
+    check('budget vs actual',function()use($reports,$approved){
         $r=$reports->getBudgetVsActual(1);
-        return array_sum(array_column($r['budget'],'total'))==24000 && array_sum(array_column($r['actual'],'total'))==3210;
+        return array_sum(array_column($r['budget'],'total'))==24000 && array_sum(array_column($r['actual'],'total'))==$approved;
     });
     check('expense summary',fn()=>count($reports->getExpenseSummary(2)['budget'])===4);
     check('group recipients',fn()=>count($messages->getGroupMembers(1))===8);
     check('delivery lookup without dispatch',fn()=> $messages->pendingDeliveries()===[]);
-    check('dashboard totals', function()use($dashboard){
+    check('dashboard totals', function()use($dashboard,$approved){
         $r=$dashboard->getFinanceOverview(1,1);
-        return $r['income']==8295 && $r['expenses']==3210 && $dashboard->getDashboardStats(1)['total']==32;
+        return $r['income']==8295 && $r['expenses']==$approved && $dashboard->getDashboardStats(1)['total']==32;
     });
     check('member search',fn()=>AliveChMS\Core\People\Member::getAll(1,10,['search'=>'Mensah'])['pagination']['total']==2);
     check('contribution year',fn()=>AliveChMS\Core\Financial\Contribution::getAll(1,10,['fiscal_year_id'=>1])['pagination']['total']==60);
@@ -94,7 +97,7 @@ try {
     check('permissions',function()use($db){
         $grants = (new RBACRepository())->getUserPermissions(1);
         $catalog = $db->query('SELECT PermissionName FROM permission WHERE IsActive=1 ORDER BY PermissionName')->fetchAll(PDO::FETCH_COLUMN);
-        $required = ['reports.view','reports.super_admin','roles.manage','users.manage','audit.view','branches.view','fiscal_years.view','reference_data.view'];
+        $required = ['reports.dashboard','roles.view','users.view','audit.view','branches.view','fiscal_years.view','reference_data.view'];
         return count($catalog) >= 57 && $grants === $catalog && !array_diff($required,$grants);
     });
     if ($copy !== '') {

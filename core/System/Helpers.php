@@ -42,7 +42,7 @@ class Helpers
 
         header("Access-Control-Allow-Origin: $allowedOrigin");
         header("Access-Control-Allow-Methods: $allowedMethods");
-        header("Access-Control-Allow-Headers: $allowedHeaders");
+        header("Access-Control-Allow-Headers: $allowedHeaders, X-Branch-ID");
         header('Access-Control-Allow-Credentials: true');
 
         if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {

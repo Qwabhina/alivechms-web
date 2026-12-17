@@ -159,7 +159,7 @@ class EventRepository
    public function getAttendanceStats(int $eventId): array
    {
       return $this->orm->runQuery(
-         "SELECT COUNT(*) AS total FROM event_attendance WHERE EventID = :id AND Status <> 'Absent'",
+         "SELECT COUNT(*) AS total FROM event_attendance a JOIN churchmember m USING(MbrID) WHERE a.EventID = :id AND a.Status IN ('Present','Late') AND m.Deleted=0",
          [':id' => $eventId]
       );
    }
