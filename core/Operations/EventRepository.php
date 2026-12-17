@@ -51,11 +51,14 @@ class EventRepository
       $result = $this->orm->selectWithJoin(
          baseTable: 'church_event e',
          joins: [
-            ['table' => 'branch b', 'on' => 'e.BranchID = b.BranchID'],
+            ['table' => 'branch b', 'on' => 'e.BranchID = b.BranchID', 'type' => 'LEFT'],
             ['table' => 'churchmember c', 'on' => 'e.CreatedBy = c.MbrID', 'type' => 'LEFT']
          ],
          fields: [
             'e.*',
+            'DATE(e.EventDateTime) AS EventDate',
+            'TIME(e.EventDateTime) AS StartTime',
+            'TIME(e.EndDateTime) AS EndTime',
             'b.BranchName',
             'c.MbrFirstName AS CreatorFirstName',
             'c.MbrFamilyName AS CreatorFamilyName'
@@ -81,16 +84,32 @@ class EventRepository
          $params[':start'] = $filters['start_date'];
       }
       if (!empty($filters['end_date'])) {
+         $end = $filters['end_date'];
+         if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $end)) {
+            $end .= ' 23:59:59';
+         }
          $conditions['e.EventDateTime <='] = ':end';
-         $params[':end'] = $filters['end_date'];
+         $params[':end'] = $end;
+      }
+      if (trim($filters['search'] ?? '') !== '') {
+         $conditions['e.EventName LIKE'] = ':search';
+         $params[':search'] = '%' . trim($filters['search']) . '%';
       }
 
+      $joins = [['table' => 'branch b', 'on' => 'e.BranchID = b.BranchID', 'type' => 'LEFT']];
+      $orderBy['e.EventID'] = 'ASC';
       $events = $this->orm->selectWithJoin(
          baseTable: 'church_event e',
-         joins: [['table' => 'branch b', 'on' => 'e.BranchID = b.BranchID']],
+         joins: $joins,
          fields: [
             'e.EventID',
             'e.EventName',
+            'e.BranchID',
+            'e.EventDescription',
+            'e.MaxAttendees',
+            'DATE(e.EventDateTime) AS EventDate',
+            'TIME(e.EventDateTime) AS StartTime',
+            'TIME(e.EndDateTime) AS EndTime',
             'e.EventDateTime',
             'e.EndDateTime',
             'e.Location',
@@ -103,9 +122,12 @@ class EventRepository
          offset: $offset
       );
 
-      $total = $this->orm->runQuery(
-         "SELECT COUNT(*) AS total FROM church_event WHERE Deleted = 0",
-         $params
+      $total = $this->orm->selectWithJoin(
+         baseTable: 'church_event e',
+         joins: $joins,
+         fields: ['COUNT(*) AS total'],
+         conditions: $conditions,
+         params: $params
       )[0]['total'];
 
       return [
@@ -120,25 +142,24 @@ class EventRepository
 
    public function recordAttendance(array $data): void
    {
-      // Check if attendance already recorded
-      $existing = $this->orm->getWhere('event_attendance', [
-         'EventID' => $data['EventID'],
-         'MbrID' => $data['MbrID']
-      ]);
-
-      if (!empty($existing)) {
-         $this->orm->update('event_attendance', [
-            'CheckInTime' => $data['CheckInTime'] ?? date('Y-m-d H:i:s')
-         ], ['AttendanceID' => $existing[0]['AttendanceID']]);
-      } else {
-         $this->orm->insert('event_attendance', $data);
-      }
+      // The unique (EventID, MbrID) key makes repeated check-ins atomic.
+      $this->orm->runQuery(
+         'INSERT INTO event_attendance (EventID, MbrID, CheckInTime, Status)
+          VALUES (:event, :member, :checkin, :status)
+          ON DUPLICATE KEY UPDATE CheckInTime=VALUES(CheckInTime), Status=VALUES(Status)',
+         [
+            ':event' => $data['EventID'],
+            ':member' => $data['MbrID'],
+            ':checkin' => ($data['Status'] ?? 'Present') === 'Absent' ? null : ($data['CheckInTime'] ?? date('Y-m-d H:i:s')),
+            ':status' => $data['Status'] ?? 'Present'
+         ]
+      );
    }
 
    public function getAttendanceStats(int $eventId): array
    {
       return $this->orm->runQuery(
-         "SELECT COUNT(*) AS total FROM event_attendance WHERE EventID = :id",
+         "SELECT COUNT(*) AS total FROM event_attendance WHERE EventID = :id AND Status <> 'Absent'",
          [':id' => $eventId]
       );
    }

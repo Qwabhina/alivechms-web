@@ -71,8 +71,8 @@ html {
  * `-moz-osx-font-smoothing: grayscale` — equivalent for Firefox on macOS.
  */
 body {
-  font-family: var(--ch-font-sans); /* Plus Jakarta Sans → Inter → system */
-  font-size: var(--ch-text-base); /* 16px default */
+  font-family: var(--ch-font-sans);
+  font-size: var(--ch-text-sm);
   font-weight: var(--ch-font-normal); /* 400 */
   line-height: var(--ch-leading-normal); /* 1.5 */
   color: var(--ch-color-text); /* neutral-900 — near black */
@@ -82,9 +82,6 @@ body {
 }
 
 /* ─── Headings ────────────────────────────────────────────────────────────────
- *
- * Headings use `font-display` (Lora — a warm serif) to differentiate them
- * from body text, which uses the sans-serif stack.
  *
  * `line-height: leading-tight` (1.25) is correct for headings: at large sizes,
  * the normal line height (1.5) creates too much space between lines.
@@ -98,7 +95,8 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: var(--ch-font-display); /* Lora serif for warmth */
+  font-family: var(--ch-font-display);
+  letter-spacing: -0.032em;
   font-weight: var(--ch-font-semibold); /* 600 — prominent but not heavy */
   line-height: var(--ch-leading-tight); /* 1.25 — tight for large text */
   color: var(--ch-color-text);

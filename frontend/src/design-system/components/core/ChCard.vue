@@ -237,7 +237,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 /* ─── Border ──────────────────────────────────────────────────────────────── */
 .ch-card--bordered {
-  border: 1px solid var(--ch-color-border-strong);
+  border: 1px solid var(--ch-color-border);
 }
 
 /* ─── Shadows ─────────────────────────────────────────────────────────────── */
@@ -249,7 +249,7 @@ function handleKeydown(e: KeyboardEvent) {
 /* ─── Hover ───────────────────────────────────────────────────────────────── */
 .ch-card--hoverable:hover {
   box-shadow: var(--ch-shadow-lg);
-    transform: translate(-2px, -2px);
+    transform: translateY(-1px);
   }
   
   /*
@@ -269,7 +269,7 @@ function handleKeydown(e: KeyboardEvent) {
 }
 
 .ch-card--clickable:active {
-  transform:  translate(2px, 2px);
+  transform:  translateY(0);
   box-shadow: none;
 }
 

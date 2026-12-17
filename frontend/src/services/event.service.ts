@@ -27,7 +27,7 @@ export const eventService = {
     page: number = 1,
     limit: number = 10,
     filters?: EventListFilters,
-  ): Promise<ApiResponse<PaginatedResponse<ChurchEvent>>> {
+  ): Promise<PaginatedResponse<ChurchEvent>> {
     const params = new URLSearchParams()
     params.append('page', page.toString())
     params.append('limit', limit.toString())
@@ -40,7 +40,11 @@ export const eventService = {
       })
     }
 
-    return http.get(`event/all?${params.toString()}`).then((res) => res.data)
+    const { data } = await http.get<PaginatedResponse<ChurchEvent>>(`event/all?${params.toString()}`)
+    if (!Array.isArray(data?.data) || !data.pagination) {
+      throw new Error('Invalid event list response')
+    }
+    return data
   },
 
   async get(id: number): Promise<ApiResponse<EventDetail>> {

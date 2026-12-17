@@ -42,8 +42,9 @@ class Communication
          ResponseHelper::error('Cannot specify both member_id and group_id', 400);
       }
 
-      $sentBy = Auth::getCurrentUserId();
+      $sentBy = Auth::getCurrentMemberId();
 
+      $channelId = $repo->channelId($data['channel']);
       $repo->beginTransaction();
       try {
          $commId = $repo->create([
@@ -52,8 +53,9 @@ class Communication
             'SentBy' => $sentBy,
             'TargetMemberID' => !empty($data['member_id']) ? (int) $data['member_id'] : null,
             'TargetGroupID' => !empty($data['group_id']) ? (int) $data['group_id'] : null,
-            'Channel' => $data['channel'],
-            'Status' => 'Pending',
+            'ChannelID' => $channelId,
+            'TargetType' => empty($data['member_id']) ? 'Group' : 'Member',
+            'StatusID' => $repo->pendingStatusId(),
             'CreatedAt' => date('Y-m-d H:i:s')
          ]);
 
@@ -61,7 +63,7 @@ class Communication
             $repo->createDelivery([
                'CommID' => $commId,
                'MbrID' => (int) $data['member_id'],
-               'Channel' => $data['channel'],
+               'ChannelID' => $channelId,
                'Status' => 'Pending'
             ]);
          } else {
@@ -70,7 +72,7 @@ class Communication
                $repo->createDelivery([
                   'CommID' => $commId,
                   'MbrID' => (int) $member['MbrID'],
-                  'Channel' => $data['channel'],
+                  'ChannelID' => $channelId,
                   'Status' => 'Pending'
                ]);
             }
@@ -91,7 +93,7 @@ class Communication
    public static function getMyNotifications(int $page = 1, int $limit = 20): array
    {
       $repo = new CommunicationRepository();
-      $userId = Auth::getCurrentUserId();
+      $userId = Auth::getCurrentMemberId();
       $offset = ($page - 1) * $limit;
       $result = $repo->getDeliveriesForUser($userId, $limit, $offset);
 
@@ -112,7 +114,7 @@ class Communication
    public static function markAsRead(int $commId): array
    {
       $repo = new CommunicationRepository();
-      $userId = Auth::getCurrentUserId();
+      $userId = Auth::getCurrentMemberId();
 
       $affected = $repo->updateDelivery($commId, $userId, [
          'Status'      => 'Sent',

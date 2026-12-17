@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useAuthStore } from '@/stores/auth.store'
 import { useRouter } from 'vue-router'
 import { roleService } from '@/services/role.service'
 import { useToast, useModal } from '@/design-system'
@@ -40,8 +41,10 @@ const toast = useToast()
 
 // ─── State ─────────────────────────────────────────────────────────────────
 
+const auth = useAuthStore()
 const activeTab = ref('roles')
 const loading = ref(false)
+const savingMatrix = ref(false)
 
 // Roles
 const roles = ref<Role[]>([])
@@ -70,7 +73,7 @@ const selectedPermissions = ref<Set<number>>(new Set())
 const permissionCategories = computed(() => {
   const cats = new Map<string, Permission[]>()
   permissions.value.forEach((p) => {
-    const category = p.name.split('.')[0] || 'general'
+    const category = p.category || 'Other'
     if (!cats.has(category)) {
       cats.set(category, [])
     }
@@ -86,7 +89,7 @@ async function loadRoles() {
   try {
     const response = await roleService.list()
     if (response?.data) {
-      roles.value = response.data.data || []
+      roles.value = response.data
     }
   } catch {
     toast.error('Failed to load roles')
@@ -129,10 +132,9 @@ async function loadPermissionMatrix() {
   }
 }
 
-onMounted(() => {
-  loadRoles()
-  loadPermissions()
-  loadPermissionMatrix()
+onMounted(async () => {
+  await Promise.all([loadRoles(), loadPermissions()])
+  if (permissions.value.length) await loadPermissionMatrix()
 })
 
 // ─── Computed ────────────────────────────────────────────────────────────────
@@ -166,21 +168,9 @@ async function openEditRoleModal(role: Role) {
   roleForm.description = role.description || ''
   roleForm.is_active = role.is_active
 
-  // Load role permissions
-  try {
-    const response = await roleService.get(role.id)
-    if (response?.data) {
-      selectedRole.value = response.data
-      selectedPermissions.value = new Set(response.data.permissions.map((p: string) => {
-        const perm = permissions.value.find(perm => perm.name === p)
-        return perm?.id || 0
-      }).filter((id: number) => id > 0))
-    }
-  } catch {
-    toast.error('Failed to load role details')
-    return
-  }
-
+  const assigned = permissionMatrix.value?.get(role.id)
+  if (!assigned || role.is_system || savingMatrix.value) return
+  selectedPermissions.value = new Set(assigned)
   roleModal.open()
 }
 
@@ -196,6 +186,7 @@ async function saveRole() {
         name: roleForm.name,
         description: roleForm.description,
         is_active: roleForm.is_active,
+        expected_permission_ids: Array.from(permissionMatrix.value?.get(roleForm.id!) ?? []),
         permission_ids: Array.from(selectedPermissions.value),
       })
       toast.success('Role updated successfully')
@@ -250,6 +241,8 @@ function hasPermission(roleId: number, permissionId: number): boolean {
 }
 
 async function toggleRolePermission(role: Role, permission: Permission) {
+  if (role.is_system || savingMatrix.value || !permissionMatrix.value?.has(role.id)) return
+  savingMatrix.value = true
   const currentPerms = permissionMatrix.value?.get(role.id) || new Set()
   const newPerms = new Set(currentPerms)
 
@@ -261,6 +254,7 @@ async function toggleRolePermission(role: Role, permission: Permission) {
 
   try {
     await roleService.update(role.id, {
+      expected_permission_ids: Array.from(currentPerms),
       permission_ids: Array.from(newPerms) as number[],
     })
     if (permissionMatrix.value) {
@@ -268,13 +262,16 @@ async function toggleRolePermission(role: Role, permission: Permission) {
     }
     toast.success('Permission updated')
   } catch {
-    toast.error('Failed to update permission')
+    await loadPermissionMatrix()
+    toast.error('Unable to save permission. Check the refreshed matrix.')
+  } finally {
+    savingMatrix.value = false
   }
 }
 
 function selectAllInCategory(category: string) {
   const perms = permissionCategories.value.get(category) || []
-  perms.forEach((p) => selectedPermissions.value.add(p.id))
+  perms.filter(p => auth.hasPermission(p.name)).forEach((p) => selectedPermissions.value.add(p.id))
 }
 
 function deselectAllInCategory(category: string) {
@@ -293,7 +290,7 @@ function goBack() {
   <div class="roles-management">
     <!-- Header -->
     <ChPageHeader title="Roles & Permissions" subtitle="Manage user roles and their permissions">
-      <template #leading>
+      <template v-if="auth.hasPermission('users.manage')" #leading>
         <ChButton variant="ghost" size="sm" left-icon="arrow-left" @click="goBack">
           Back to Users
         </ChButton>
@@ -316,19 +313,20 @@ function goBack() {
               <Search :size="18" />
               <ChInput v-model="roleSearch" placeholder="Search roles..." />
             </div>
-            <ChButton variant="primary" left-icon="plus" @click="openCreateRoleModal">
+            <ChButton variant="primary" left-icon="plus" :disabled="!permissions.length" @click="openCreateRoleModal">
               Create Role
             </ChButton>
           </div>
 
           <ChTable
+            row-key="id"
             :rows="filteredRoles"
             :columns="[
-              { key: 'name', label: 'Role Name', sortable: true },
-              { key: 'description', label: 'Description' },
-              { key: 'status', label: 'Status', width: '100px' },
-              { key: 'permissions', label: 'Permissions' },
-              { key: 'actions', label: '', width: '120px' },
+              { type: 'slot', key: 'name', label: 'Role Name' },
+              { type: 'slot', key: 'description', label: 'Description' },
+              { type: 'slot', key: 'status', label: 'Status', width: '100px' },
+              { type: 'slot', key: 'permissions', label: 'Permissions' },
+              { type: 'slot', key: 'actions', label: '', width: '120px' },
             ]"
             :loading="loading"
           >
@@ -351,13 +349,14 @@ function goBack() {
 
             <template #cell-permissions="{ row }">
               <ChBadge variant="info" size="sm">
-                {{ permissionMatrix?.get((row as Role).id)?.size || 0 }} permissions
+                {{ permissionMatrix?.get(row.id)?.size ?? '—' }} permissions
               </ChBadge>
             </template>
 
             <template #cell-actions="{ row }">
-              <div class="action-buttons">
-                <ChButton variant="ghost" size="sm" left-icon="edit-2" @click="openEditRoleModal(row as Role)">
+              <span v-if="row.is_system">Protected</span>
+              <div v-else class="action-buttons">
+                <ChButton variant="ghost" size="sm" left-icon="edit-2" :disabled="savingMatrix || !permissionMatrix?.has(row.id)" @click="openEditRoleModal(row as Role)">
                   Edit
                 </ChButton>
                 <ChButton
@@ -392,7 +391,7 @@ function goBack() {
           <div class="matrix-header">
             <h3>Permission Matrix</h3>
             <p class="text-muted">
-              Click on any cell to toggle a permission for a role. Changes are saved automatically.
+              Click on any cell to toggle a permission for a role. Changes are saved automatically. System roles are read-only.
             </p>
           </div>
 
@@ -423,10 +422,14 @@ function goBack() {
                       :key="role.id"
                       class="matrix-cell"
                       :class="{ granted: hasPermission(role.id, perm.id) }"
-                      @click="toggleRolePermission(role, perm)"
                     >
+                      <button type="button" class="permission-toggle"
+                        :aria-label="role.name + ' · ' + perm.name" :aria-pressed="hasPermission(role.id, perm.id)"
+                        :disabled="role.is_system || savingMatrix || !permissionMatrix?.has(role.id) || !auth.hasPermission(perm.name)"
+                        @click="toggleRolePermission(role, perm)">
                       <Check v-if="hasPermission(role.id, perm.id)" :size="16" class="check-icon" />
                       <X v-else :size="16" class="x-icon" />
+                      </button>
                     </td>
                   </tr>
                 </template>
@@ -529,6 +532,7 @@ function goBack() {
                 >
                   <input
                     type="checkbox"
+                    :disabled="!auth.hasPermission(perm.name)"
                     :checked="selectedPermissions.has(perm.id)"
                     @change="togglePermission(perm.id)"
                   />
@@ -555,7 +559,7 @@ function goBack() {
     <ChModal :open="deleteModal.isOpen.value" title="Delete Role" size="sm" @close="deleteModal.close">
       <div class="delete-confirm">
         <p>Are you sure you want to delete the role <strong>{{ selectedRole?.name }}</strong>?</p>
-        <p class="warning">This action cannot be undone. Users with this role will lose these permissions.</p>
+        <p class="warning">This action cannot be undone. Assigned roles must be deactivated instead.</p>
       </div>
       <template #footer>
         <ChButton variant="ghost" @click="deleteModal.close">Cancel</ChButton>
@@ -566,6 +570,8 @@ function goBack() {
 </template>
 
 <style scoped>
+.permission-toggle { border: 0; background: transparent; width: 100%; cursor: pointer; }
+.permission-toggle:disabled { cursor: default; }
 .roles-management {
   display: flex;
   flex-direction: column;
@@ -859,5 +865,11 @@ function goBack() {
 
 .danger {
   color: var(--ch-color-danger);
+}
+
+@media (max-width: 720px) {
+  .roles-management :deep(.ch-page-header) { flex-direction: column; align-items: start; gap: .75rem; margin-bottom: 0; }
+  .section-header { flex-wrap: wrap; gap: .75rem; }
+  .search-box { min-width: 0; }
 }
 </style>

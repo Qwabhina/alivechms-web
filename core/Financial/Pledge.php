@@ -48,34 +48,7 @@ class Pledge
     */
    public static function create(array $data): array
    {
-      $repo = new PledgeRepository();
-
-      Helpers::validateInput($data, [
-         'member_id'       => 'required|numeric',
-         'pledge_type_id' => 'required|numeric',
-         'amount'          => 'required|numeric',
-         'pledge_date' => 'required|date'
-      ]);
-
-      if (!$repo->isValidPledgeType((int) $data['pledge_type_id'])) {
-         ResponseHelper::error('Invalid pledge type', 400);
-      }
-
-      $pledgeId = $repo->create([
-         'MbrID' => (int) $data['member_id'],
-         'PledgeTypeID' => (int) $data['pledge_type_id'],
-         'FiscalYearID' => !empty($data['fiscal_year_id']) ? (int) $data['fiscal_year_id'] : null,
-         'PledgeAmount' => (float) $data['amount'],
-         'PledgeDate'     => $data['pledge_date'],
-         'DueDate'        => $data['due_date'] ?? null,
-         'Status' => self::STATUS_ACTIVE,
-         'Description'    => $data['description'] ?? null,
-         'CreatedBy'      => Auth::getCurrentUserId(),
-         'CreatedAt'      => date('Y-m-d H:i:s')
-      ]);
-
-      Helpers::logError("New pledge created: ID $pledgeId");
-      return ['status' => 'success', 'pledge_id' => $pledgeId];
+      return FinanceWorkflow::run(fn($service) => $service->pledge(0,$data));
    }
 
    /**
@@ -83,37 +56,7 @@ class Pledge
     */
    public static function recordPayment(int $pledgeId, array $data): array
    {
-      $repo = new PledgeRepository();
-      $pledge = $repo->findById($pledgeId);
-
-      if (!$pledge || $pledge['Status'] !== self::STATUS_ACTIVE) {
-         ResponseHelper::error('Active pledge not found', 404);
-      }
-
-      Helpers::validateInput($data, ['amount' => 'required|numeric', 'payment_date' => 'required|date']);
-
-      $repo->beginTransaction();
-      try {
-         $repo->createPayment([
-            'PledgeID'       => $pledgeId,
-            'ContributionID' => !empty($data['contribution_id']) ? (int)$data['contribution_id'] : null,
-            'PaymentAmount' => (float) $data['amount'],
-            'PaymentDate'    => $data['payment_date'],
-            'RecordedBy'     => Auth::getCurrentUserId(),
-            'RecordedAt'     => date('Y-m-d H:i:s')
-         ]);
-
-         $paid = $repo->getTotalPaid($pledgeId);
-         if ($paid >= (float)$pledge['PledgeAmount']) {
-            $repo->update($pledgeId, ['Status' => self::STATUS_FULFILLED]);
-         }
-
-         $repo->commit();
-         return ['status' => 'success', 'message' => 'Payment recorded'];
-      } catch (Exception $e) {
-         $repo->rollBack();
-         throw $e;
-      }
+      return FinanceWorkflow::run(fn($service) => $service->payment($pledgeId,$data));
    }
 
    public static function get(int $pledgeId): array
@@ -149,23 +92,8 @@ class Pledge
 
    public static function update(int $pledgeId, array $data): array
    {
-      $repo = new PledgeRepository();
-      $pledge = $repo->findById($pledgeId);
-      if (!$pledge)
-         ResponseHelper::error('Pledge not found', 404);
-
-      Helpers::validateInput($data, ['amount' => 'required|numeric', 'pledge_date' => 'required|date']);
-
-      $repo->update($pledgeId, [
-         'PledgeAmount' => (float) $data['amount'],
-         'PledgeDate' => $data['pledge_date'],
-         'DueDate' => $data['due_date'] ?? null,
-         'Description' => $data['description'] ?? null,
-         'UpdatedBy' => Auth::getCurrentUserId(),
-         'UpdatedAt' => date('Y-m-d H:i:s')
-      ]);
-
-      return ['status' => 'success', 'message' => 'Pledge updated'];
+      if ($pledgeId<1) ResponseHelper::error('Select a pledge.',422);
+      return FinanceWorkflow::run(fn($service) => $service->pledge($pledgeId,$data));
    }
 
    public static function delete(int $pledgeId): array

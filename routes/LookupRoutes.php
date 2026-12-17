@@ -84,8 +84,8 @@ class LookupRoutes extends BaseRoute
                   ),
                   'communication_channels' => $orm->runQuery(
                      "SELECT ChannelID as id, ChannelName as name 
-                             FROM communication_channel 
-                             ORDER BY ChannelName"
+                             FROM communication_channel WHERE IsActive = 1
+                             ORDER BY DisplayOrder, ChannelName"
                   ),
                   'communication_statuses' => $orm->runQuery(
                      "SELECT StatusID as id, StatusName as name 
@@ -121,9 +121,9 @@ class LookupRoutes extends BaseRoute
                              ORDER BY ContributionTypeName"
                   ),
                   'fiscal_years' => $orm->runQuery(
-                     "SELECT FiscalYearID as id, FiscalYearName as name, StartDate, EndDate, Status 
+                     "SELECT FiscalYearID as id, FiscalYearName as name, StartDate, EndDate, Status, BranchID
                              FROM fiscal_year 
-                             WHERE Status != 'Deleted' 
+                             WHERE Status IN ('Active','Closed')
                              ORDER BY StartDate DESC"
                   ),
                   'expense_categories' => $orm->runQuery(

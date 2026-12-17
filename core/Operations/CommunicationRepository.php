@@ -94,10 +94,48 @@ class CommunicationRepository
         ];
     }
 
+    public function pendingStatusId(): int
+    {
+        $rows = $this->orm->getWhere('communication_status', ['StatusName' => 'Pending']);
+        if (!$rows) throw new \RuntimeException('Missing pending communication status');
+        return (int)$rows[0]['StatusID'];
+    }
+
+    public function channelId(string $channel): int
+    {
+        $row = $this->orm->runQuery(
+            "SELECT ChannelID FROM communication_channel
+             WHERE REPLACE(ChannelName, '-', '') = :channel AND IsActive = 1",
+            [':channel' => $channel]
+        );
+        if (!$row) throw new \RuntimeException('Communication channel unavailable');
+        return (int)$row[0]['ChannelID'];
+    }
+
+    public function pendingDeliveries(): array
+    {
+        return $this->orm->runQuery(
+            "SELECT cd.DeliveryID, REPLACE(ch.ChannelName, '-', '') AS Channel,
+                    cd.MbrID, c.Title, c.Message, m.MbrEmailAddress,
+                    (SELECT p.PhoneNumber FROM member_phone p WHERE p.MbrID = m.MbrID
+                     AND p.IsPrimary = 1 ORDER BY p.PhoneID LIMIT 1) AS MbrPhoneNumber
+             FROM communication_delivery cd
+             JOIN communication c ON cd.CommID = c.CommID
+             JOIN communication_channel ch ON ch.ChannelID = COALESCE(cd.ChannelID, c.ChannelID)
+             JOIN churchmember m ON cd.MbrID = m.MbrID
+             WHERE cd.Status = 'Pending' AND ch.IsActive = 1 AND m.Deleted = 0
+               AND (c.ScheduledFor IS NULL OR c.ScheduledFor <= NOW())
+             ORDER BY cd.DeliveryID LIMIT 200"
+        );
+    }
+
     public function getGroupMembers(int $groupId): array
     {
         return $this->orm->runQuery(
-            "SELECT MbrID FROM groupmember WHERE GroupID = :gid",
+            "SELECT DISTINCT gm.MbrID FROM group_member gm
+             JOIN churchmember m ON m.MbrID = gm.MbrID AND m.Deleted = 0
+             JOIN church_group g ON g.GroupID = gm.GroupID AND g.Deleted = 0 AND g.IsActive = 1
+             WHERE gm.GroupID = :gid AND gm.IsActive = 1 AND gm.LeftAt IS NULL",
             [':gid' => $groupId]
         );
     }

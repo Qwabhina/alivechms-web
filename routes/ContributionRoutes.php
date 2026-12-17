@@ -205,7 +205,7 @@ class ContributionRoutes extends BaseRoute
             // CREATE CONTRIBUTION TYPE
             $method === 'POST' && $path === 'contribution/type/create' => (function () {
                 self::authenticate();
-                self::authorize('settings.edit');
+                self::authorize('reference_data.create');
 
                 $payload = self::getPayload();
                 $result = ContributionType::create($payload);
@@ -215,7 +215,7 @@ class ContributionRoutes extends BaseRoute
             // UPDATE CONTRIBUTION TYPE
             $method === 'PUT' && $pathParts[0] === 'contribution' && ($pathParts[1] ?? '') === 'type' && ($pathParts[2] ?? '') === 'update' && isset($pathParts[3]) => (function () use ($pathParts) {
                 self::authenticate();
-                self::authorize('settings.edit');
+                self::authorize('reference_data.edit');
 
                 $typeId = self::getIdFromPath($pathParts, 3, 'Contribution Type ID');
                 $payload = self::getPayload();
@@ -226,7 +226,7 @@ class ContributionRoutes extends BaseRoute
             // DELETE CONTRIBUTION TYPE
             $method === 'DELETE' && $pathParts[0] === 'contribution' && ($pathParts[1] ?? '') === 'type' && ($pathParts[2] ?? '') === 'delete' && isset($pathParts[3]) => (function () use ($pathParts) {
                 self::authenticate();
-                self::authorize('settings.edit');
+                self::authorize('reference_data.delete');
 
                 $typeId = self::getIdFromPath($pathParts, 3, 'Contribution Type ID');
                 $result = ContributionType::delete($typeId);

@@ -1,282 +1,87 @@
 <script setup lang="ts">
-/**
- * ExpenseCreateView — Full implementation.
- * Provides a form to record a new expense.
- */
-import { ref, reactive, watch, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { expenseService } from '@/services/expense.service'
-import { lookupService } from '@/services/finance.service'
-import type { FinanceLookupData } from '@/services/finance.service'
-import { useToast } from '@/design-system'
-import type { ExpenseCreateInput, ExpenseCategory } from '@/types/finance'
-import { ArrowLeft, DollarSign } from '@lucide/vue'
-
-const router = useRouter()
-const toast = useToast()
-
-// ── State ─────────────────────────────────────────────────────────────────────
-
-const lookupData = ref<FinanceLookupData | null>(null)
-const categories = ref<ExpenseCategory[]>([])
-const isLoading = ref(true)
-const isSubmitting = ref(false)
-
-// ── Form ──────────────────────────────────────────────────────────────────────
-
-const form = reactive<ExpenseCreateInput>({
-  category_id: 0,
-  fiscal_year_id: undefined,
-  amount: 0,
-  expense_date: new Date().toISOString().slice(0, 10),
-  title: '',
-  purpose: '',
-  branch_id: undefined,
-})
-
-/** Date picker binding — kept in sync with form.expense_date */
-const expenseDate = ref<Date>(new Date())
-
-watch(expenseDate, (d) => {
-  form.expense_date = d ? d.toISOString().slice(0, 10) : ''
-})
-
-// ── Submit ────────────────────────────────────────────────────────────────────
-
-async function handleSubmit() {
-  if (!form.category_id || !form.amount || !form.title) {
-    toast.warning('Please fill in all required fields.')
-    return
-  }
-
-  isSubmitting.value = true
-  try {
-    const payload: ExpenseCreateInput = {
-      category_id: form.category_id,
-      amount: Number(form.amount),
-      expense_date: form.expense_date,
-      title: form.title,
-      purpose: form.purpose || undefined,
-      fiscal_year_id: form.fiscal_year_id || undefined,
-      branch_id: form.branch_id || undefined,
-    }
-    await expenseService.create(payload)
-    toast.success('Expense recorded successfully.')
-    router.push('/finance/expenses')
-  } catch (err: unknown) {
-    const msg =
-      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-      'Failed to record expense.'
-    toast.error(msg)
-  } finally {
-    isSubmitting.value = false
-  }
-}
-
-// ── Lifecycle ─────────────────────────────────────────────────────────────────
-
+import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ChButton, ChCard } from '@/design-system'
+import { useLedger, today, read, failure, type ExpenseRow } from './ledger'
+import YearField from './YearField.vue'
+const route = useRoute(),
+  router = useRouter(),
+  id = Number(route.params.id || 0)
+const { year, years, period, active, categories, write, saving, busy, error, can } = useLedger(
+  'expense',
+  !id,
+)
+const form = ref({ title: '', purpose: '', amount: '', expense_date: today, category_id: 0 })
+const loaded = ref(!id)
 onMounted(async () => {
-  isLoading.value = true
+  if (!id) return
   try {
-    // Load lookup data and categories in parallel
-    const [lookupRes, categoriesRes] = await Promise.all([
-      lookupService.getAll(),
-      expenseService.listCategories(),
-    ])
-
-    lookupData.value = lookupRes?.data?.data as FinanceLookupData
-
-    // Pre-select the active fiscal year
-    const currentFY = lookupData.value?.fiscal_years?.find((fy) => fy.Status === 'Active')
-    if (currentFY) form.fiscal_year_id = currentFY.id
-
-    // Populate categories
-    categories.value = categoriesRes?.data || []
-  } catch {
-    toast.error('Failed to load form data.')
-  } finally {
-    isLoading.value = false
+    const e = await read<ExpenseRow>('expense/view/' + id)
+    form.value = {
+      title: e.ExpenseTitle,
+      purpose: e.ExpensePurpose,
+      amount: e.ExpenseAmount,
+      expense_date: e.ExpenseDate,
+      category_id: e.CategoryID,
+    }
+    fixed.value = Number(e.FiscalYearID)
+    loaded.value = true
+  } catch (e) {
+    error.value = failure(e)
   }
 })
+const fixed = ref(0)
+function back() {
+  if (id) void router.push({ name: 'expenses-detail', params: { id }, query: route.query })
+  else
+    void router.push(can('expenses.view') ? { name: 'expenses', query: { year: year.value } } : '/')
+}
+function save() {
+  void write(
+    id ? 'put' : 'post',
+    id ? 'update/' + id : 'create',
+    { ...form.value, fiscal_year_id: fixed.value || year.value },
+    back,
+  )
+}
 </script>
-
 <template>
-  <div class="view">
-    <ChPageHeader title="Record Expense">
-      <template #leading>
-        <ChButton variant="ghost" size="sm" @click="router.push('/finance/expenses')">
-          <template #icon><ArrowLeft :size="16" /></template>
-          Expenses
-        </ChButton>
-      </template>
-    </ChPageHeader>
-
-    <!-- ── Loading ────────────────────────────────────────────────────────── -->
-    <div v-if="isLoading" class="loading-wrap">
-      <ChSpinner />
-    </div>
-
-    <!-- ── Form Card ──────────────────────────────────────────────────────── -->
-    <ChCard v-else shadow="sm">
-      <form @submit.prevent="handleSubmit">
-        <!-- ── Section: Expense Details ─────────────────────────────── -->
-        <div class="form-section">
-          <h2 class="form-section__title">Expense Details</h2>
-
-          <div class="form-grid">
-            <!-- Title -->
-            <ChFormField
-              label="Title"
-              input-id="title-input"
-              :required="true"
-            >
-              <ChInput
-                id="title-input"
-                v-model="form.title"
-                placeholder="e.g. Office Supplies, Vehicle Maintenance"
-              />
-            </ChFormField>
-
-            <!-- Category -->
-            <ChFormField
-              label="Category"
-              input-id="category-select"
-              :required="true"
-            >
-              <ChSelect
-                id="category-select"
-                v-model="form.category_id"
-                :options="
-                  categories.map((c) => ({
-                    value: c.CategoryID,
-                    label: c.CategoryName,
-                  }))
-                "
-                placeholder="Select category…"
-              />
-            </ChFormField>
-
-            <!-- Amount -->
-            <ChFormField label="Amount (GH₵)" input-id="amount-input" :required="true">
-              <ChInput
-                id="amount-input"
-                v-model="form.amount"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-              />
-            </ChFormField>
-
-            <!-- Expense Date -->
-            <ChFormField label="Expense Date" :required="true">
-              <ChDatePicker
-                v-model="expenseDate"
-                placeholder="Select date"
-                display-format="dd/mm/yyyy"
-              />
-            </ChFormField>
-
-            <!-- Fiscal Year -->
-            <ChFormField label="Fiscal Year" input-id="fiscal-select">
-              <ChSelect
-                id="fiscal-select"
-                v-model="form.fiscal_year_id"
-                :options="
-                  (lookupData?.fiscal_years ?? [])
-                    .filter((fy) => fy.Status === 'Active' || fy.Status === 'Planned')
-                    .map((fy) => ({ value: fy.id, label: fy.name }))
-                "
-                placeholder="Select fiscal year…"
-              />
-            </ChFormField>
-
-            <!-- Purpose -->
-            <ChFormField
-              label="Purpose / Description"
-              input-id="purpose-input"
-              class="form-grid__full"
-            >
-              <ChTextarea
-                id="purpose-input"
-                v-model="form.purpose"
-                placeholder="Additional information about this expense..."
-                :rows="3"
-                resize="vertical"
-              />
-            </ChFormField>
-          </div>
+  <section class="ledger">
+    <header>
+      <h1>{{ id ? 'Edit' : 'Record' }} Expense</h1>
+      <ChButton variant="outline" @click="back">Cancel</ChButton>
+    </header>
+    <p v-if="error" role="alert">{{ error }}</p>
+    <ChCard v-else-if="loaded && !busy">
+      <form @submit.prevent="save">
+        <YearField v-if="!id" v-model="year" :years="years" />
+        <p v-else>{{ years.find((y) => y.FiscalYearID == fixed)?.FiscalYearName }}</p>
+        <label>Title<input v-model.trim="form.title" maxlength="100" required /></label>
+        <div class="grid">
+          <label
+            >Category<select v-model="form.category_id" required>
+              <option disabled :value="0">Choose category</option>
+              <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.label }}</option>
+            </select></label
+          >
+          <label
+            >Amount (GHS)<input v-model="form.amount" type="number" min=".01" step=".01" required
+          /></label>
+          <label
+            >Date<input
+              v-model="form.expense_date"
+              type="date"
+              :min="id ? undefined : period?.StartDate"
+              :max="today"
+              required
+          /></label>
         </div>
-
-        <ChDivider />
-
-        <!-- ── Footer Actions ─────────────────────────────────────────────── -->
-        <div class="form-footer">
-          <ChButton type="button" variant="ghost" @click="router.push('/finance/expenses')">
-            Cancel
-          </ChButton>
-          <ChButton type="submit" variant="primary" :loading="isSubmitting">
-            <template #icon><DollarSign :size="16" /></template>
-            Record Expense
-          </ChButton>
-        </div>
+        <label>Purpose<textarea v-model="form.purpose" maxlength="1000" /></label>
+        <ChButton type="submit" :disabled="saving || (!id && !active) || !form.category_id"
+          >Save pending expense</ChButton
+        >
       </form>
     </ChCard>
-  </div>
+  </section>
 </template>
-
-<style scoped>
-.view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-5);
-  max-width: 860px;
-  margin: 0 auto;
-}
-
-.loading-wrap {
-  display: flex;
-  justify-content: center;
-  padding: var(--ch-space-12) 0;
-}
-
-.form-section {
-  padding: var(--ch-space-5) 0;
-}
-
-.form-section:first-child {
-  padding-top: 0;
-}
-
-.form-section__title {
-  font-size: var(--ch-text-sm);
-  font-weight: var(--ch-font-semibold);
-  color: var(--ch-color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin: 0 0 var(--ch-space-4);
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--ch-space-4);
-}
-
-.form-grid__full {
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 600px) {
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.form-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ch-space-3);
-  padding-top: var(--ch-space-5);
-}
-</style>
+<style scoped src="./ledger.css"></style>

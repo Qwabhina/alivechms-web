@@ -19,15 +19,27 @@ use AliveChMS\Core\System\ResponseHelper;
 
 class MembershipType
 {
-   public static function getAll(): array
+   public static function getAll(int $page = 1, int $limit = 0, array $filters = []): array
    {
       $repo = new LookupRepository('membership_type', 'MshipTypeID');
-      return ['data' => $repo->getAll()];
+      $types = $repo->getAll();
+      $name = trim($filters['name'] ?? '');
+      if ($name !== '') {
+         $types = array_values(array_filter($types,
+            static fn(array $type) => stripos($type['MshipTypeName'], $name) !== false
+         ));
+      }
+      usort($types, static fn($a, $b) => $a['MshipTypeID'] <=> $b['MshipTypeID']);
+      return [
+         'data' => $limit > 0 ? array_slice($types, ($page - 1) * $limit, $limit) : $types,
+         'pagination' => ['total' => count($types)]
+      ];
    }
 
-   public static function create(int $branchId, array $data): array
+   public static function create(array $data): array
    {
       $repo = new LookupRepository('membership_type', 'MshipTypeID');
+      $data['name'] ??= $data['type_name'] ?? null;
       Helpers::validateInput($data, ['name' => 'required|max:100']);
 
       $id = $repo->create([
@@ -42,9 +54,10 @@ class MembershipType
    public static function update(int $id, array $data): array
    {
       $repo = new LookupRepository('membership_type', 'MshipTypeID');
+      $data['name'] ??= $data['type_name'] ?? null;
       Helpers::validateInput($data, ['name' => 'required|max:100']);
 
-      $id = $repo->update($id, [
+      $repo->update($id, [
          'MshipTypeName' => trim($data['name']),
          'MshipTypeDescription' => $data['description'] ?? null,
          'IsActive' => 1
@@ -56,26 +69,14 @@ class MembershipType
    public static function delete(int $id): array
    {
       $repo = new LookupRepository('membership_type', 'MshipTypeID');
-      $id = $repo->delete($id);
+      $repo->delete($id);
 
       return ['status' => 'success', 'type_id' => $id];
    }
 
-   public static function getById(int $branchId, int $id): array
+   public static function get(int $id): array
    {
       $repo = new LookupRepository('membership_type', 'MshipTypeID');
-      return ['data' => $repo->getById($branchId, $id)];
-   }
-
-   public static function getByBranchId(int $branchId): array
-   {
-      $repo = new LookupRepository('membership_type', 'MshipTypeID');
-      return ['data' => $repo->getByBranchId($branchId)];
-   }
-
-   public static function getByBranchIdAndId(int $branchId, int $id): array
-   {
-      $repo = new LookupRepository('membership_type', 'MshipTypeID');
-      return ['data' => $repo->getByBranchIdAndId($branchId, $id)];
+      return $repo->findById($id) ?? ResponseHelper::error('Membership type not found', 404);
    }
 }

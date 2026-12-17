@@ -181,7 +181,7 @@ class GroupRoutes extends BaseRoute
          // CREATE GROUP TYPE
          $method === 'POST' && $path === 'grouptype/create' => (function () {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.create');
 
             $payload = self::getPayload([
                'name' => 'required|max:100'
@@ -194,7 +194,7 @@ class GroupRoutes extends BaseRoute
          // UPDATE GROUP TYPE
          $method === 'PUT' && $pathParts[0] === 'grouptype' && ($pathParts[1] ?? '') === 'update' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.edit');
 
             $typeId = self::getIdFromPath($pathParts, 2, 'GroupType ID');
 
@@ -207,7 +207,7 @@ class GroupRoutes extends BaseRoute
          // DELETE GROUP TYPE
          $method === 'DELETE' && $pathParts[0] === 'grouptype' && ($pathParts[1] ?? '') === 'delete' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.delete');
 
             $typeId = self::getIdFromPath($pathParts, 2, 'GroupType ID');
 

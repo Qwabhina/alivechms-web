@@ -33,15 +33,16 @@ class AuthRoutes extends BaseRoute
         // Get route variables from global scope
         global $method, $path;
 
-        // Rate limit to prevent brute-force (IP-based)
-        self::rateLimit(maxAttempts: 20, windowSeconds: 300);
+        // Page loads must not spend the authentication request budget.
+        $authLimitKey = 'auth:' . Helpers::getClientIp();
+        self::rateLimit($authLimitKey, maxAttempts: 20, windowSeconds: 300);
 
         // No required auth for public endpoints
         self::authenticate(false);
 
         match (true) {
             // LOGIN
-            $method === 'POST' && $path === 'auth/login' => (function () {
+            $method === 'POST' && $path === 'auth/login' => (function () use ($authLimitKey) {
                 $payload = self::getPayload([
                     'userid' => 'required|max:50',
                     'passkey' => 'required',
@@ -55,7 +56,7 @@ class AuthRoutes extends BaseRoute
                     $result = Auth::login($payload['userid'], $payload['passkey'], $remember);
 
                     // Clear rate limit on successful login
-                    RateLimiter::clear(Helpers::getClientIp());
+                    RateLimiter::clear($authLimitKey);
 
                     Helpers::logError("[auth/login] Login successful, access_token length: " . strlen($result['access_token']));
                     ResponseHelper::success($result, 'Login successful');

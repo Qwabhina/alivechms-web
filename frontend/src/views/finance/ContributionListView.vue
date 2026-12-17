@@ -3,6 +3,7 @@
  * ContributionListView — Full implementation.
  * Displays paginated contributions with stats, filters, sortable table, and delete flow.
  */
+import { useAuthStore } from '@/stores/auth.store'
 import { useRouter } from 'vue-router'
 import { contributionService, lookupService } from '@/services/finance.service'
 import type { FinanceLookupData } from '@/services/finance.service'
@@ -10,6 +11,7 @@ import { useToast, ChPageHeader } from '@/design-system'
 import type { Contribution, ContributionFilters, ContributionStats } from '@/types/finance'
 import { Plus, Trash2, Eye, TrendingUp, Wallet, BarChart2 } from '@lucide/vue'
 
+const auth = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 
@@ -112,8 +114,8 @@ async function loadLookups() {
 
 // ── Handlers ──────────────────────────────────────────────────────────────────
 
-function handleSort(key: string, dir: 'asc' | 'desc' | null) {
-  sortBy.value = key
+function handleSort(key: string | null, dir: 'asc' | 'desc' | null) {
+  sortBy.value = key ?? 'ContributionDate'
   sortDir.value = dir === 'asc' ? 'ASC' : 'DESC'
   page.value = 1
   loadContributions()
@@ -170,6 +172,9 @@ onMounted(() => {
   <div class="view">
     <ChPageHeader title="Contributions" subtitle="Track and manage church finances.">
       <template #actions>
+        <ChButton v-if="auth.hasPermission('fiscal_years.view')" variant="outline" @click="router.push({ name: 'fiscal-years' })">
+          Fiscal Years
+        </ChButton>
         <ChButton variant="primary" @click="router.push('/finance/contributions/create')">
           <template #icon><Plus :size="18" /></template>
           Record Contribution
@@ -408,5 +413,9 @@ onMounted(() => {
 
 .delete-message__date {
   color: var(--ch-color-text-muted);
+}
+@media (max-width: 760px) {
+  .view :deep(.ch-page-header) { flex-direction: column; align-items: start; gap: .75rem; }
+  .view :deep(.ch-page-header__actions) { margin-left: 0; flex-wrap: wrap; }
 }
 </style>

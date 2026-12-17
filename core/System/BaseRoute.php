@@ -131,6 +131,17 @@ abstract class BaseRoute
          return false;
       }
 
+      // A disabled or revoked account must lose access before its token expires.
+      $account = (new ORM())->runQuery(
+         'SELECT 1 FROM user_authentication u JOIN churchmember m USING(MbrID)
+          WHERE u.UserID=? AND u.MbrID=? AND u.IsActive=1 AND m.Deleted=0
+          AND (u.PasswordChangedAt IS NULL OR UNIX_TIMESTAMP(u.PasswordChangedAt)<=?)',
+         [$decoded['auth_user_id'], $decoded['mbr_id'], $decoded['iat']]
+      );
+      if (!$account) {
+         if ($required) ResponseHelper::unauthorized('Account no longer active');
+         return false;
+      }
       self::$decodedToken = $decoded;
       self::$currentUserId = (int) (self::$decodedToken['user_id'] ?? 0);
 

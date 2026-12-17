@@ -94,7 +94,7 @@ class EventRoutes extends BaseRoute
             [$sortBy, $sortDir] = self::getSorting(
                'EventDate',
                'DESC',
-               ['EventTitle', 'EventDate', 'Location', 'BranchName']
+               ['EventTitle', 'EventName', 'EventDate', 'Location', 'BranchName']
             );
             $filters['sort_by'] = $sortBy;
             $filters['sort_dir'] = $sortDir;
@@ -114,7 +114,9 @@ class EventRoutes extends BaseRoute
                'attendances' => 'required|array'
             ]);
 
-            $result = Event::recordBulkAttendance($eventId, $payload);
+            $result = self::withTransaction(
+               fn() => Event::recordBulkAttendance($eventId, $payload['attendances'])
+            );
             ResponseHelper::success($result, 'Attendance recorded');
          })(),
 
@@ -126,12 +128,15 @@ class EventRoutes extends BaseRoute
             $eventId = self::getIdFromPath($pathParts, 3, 'Event ID');
 
             $payload = self::getPayload([
-               'member_id' => 'required|numeric',
-               'status' => 'nullable|in:Present,Absent,Late'
+               'member_id' => 'required|integer',
+               'status' => 'nullable',
             ]);
 
             $status = $payload['status'] ?? 'Present';
-               $result = Event::recordAttendance($eventId, (int) $payload['member_id'], status: $status);
+            if (!in_array($status, ['Present', 'Absent', 'Late'], true)) {
+               ResponseHelper::error('Invalid attendance status', 422);
+            }
+            $result = Event::recordAttendance($eventId, (int) $payload['member_id'], status: $status);
             ResponseHelper::success($result, 'Attendance recorded');
          })(),
 

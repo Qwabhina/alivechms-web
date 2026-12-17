@@ -13,13 +13,6 @@
  * All values become CSS custom properties prefixed with `--ch-`
  * via the token injection system in `tokens/index.ts`.
  *
- * Font loading:
- * You need to load the actual font files separately.
- * Recommended approach — add to your `index.html`:
- *
- * @example
- * <link rel="preconnect" href="https://fonts.googleapis.com" />
- * <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Lora:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet" />
  */
 
 /**
@@ -27,23 +20,8 @@
  * `as const` ensures TypeScript infers exact literal types for each value.
  */
 export const typography = {
-  // ── Font Family Stacks ──
-  // Each value is a CSS font stack: preferred font first, then fallbacks.
-  // If the preferred font isn't loaded, the browser falls back gracefully.
-
-  /**
-   * `font-sans` — used for all UI text: labels, body copy, buttons, inputs.
-   * Plus Jakarta Sans is geometric, modern, and highly legible at small sizes.
-   * Inter is the web-safe fallback if Jakarta isn't loaded.
-   */
-  'font-sans':    '"Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif',
-
-  /**
-   * `font-display` — used for headings (h1–h6) and decorative large type.
-   * Lora is a serif with warmth and elegance — fitting for a church context.
-   * Georgia is the web-safe fallback.
-   */
-  'font-display': '"Lora", "Georgia", ui-serif, serif',
+  'font-sans': '"Segoe UI", system-ui, Arial, sans-serif',
+  'font-display': '"Segoe UI", system-ui, Arial, sans-serif',
 
   /**
    * `font-mono` — used for code, IDs, technical strings.

@@ -28,6 +28,7 @@ declare(strict_types=1);
 require_once __DIR__ . "/../vendor/autoload.php";
 use AliveChMS\Core\Financial\Pledge;
 use AliveChMS\Core\Financial\PledgeType;
+use AliveChMS\Core\Financial\FinanceOptions;
 use AliveChMS\Core\System\BaseRoute;
 use AliveChMS\Core\System\ResponseHelper;
 
@@ -36,6 +37,17 @@ class PledgeRoutes extends BaseRoute
    public static function handle(): void
    {
       global $method, $path, $pathParts;
+      self::disableCache();
+      if ($method==='GET' && ($pathParts[1] ?? '')==='options') {
+         self::authenticate();
+         self::authorize('pledges.view');
+         ResponseHelper::success(FinanceOptions::get('pledge'));
+      }
+      if ($method==='GET' && ($pathParts[1] ?? '')==='members') {
+         self::authenticate();
+         self::authorize('pledges.create');
+         ResponseHelper::success(FinanceOptions::members((int)($_GET['year'] ?? 0),trim($_GET['q'] ?? '')));
+      }
 
       self::rateLimit(maxAttempts: 60, windowSeconds: 60);
 
@@ -113,7 +125,7 @@ class PledgeRoutes extends BaseRoute
          // CREATE PLEDGE TYPE
          $method === 'POST' && $path === 'pledge/type/create' => (function () {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.create');
             $payload = self::getPayload();
             $result = PledgeType::create($payload);
             ResponseHelper::created($result, 'Pledge type created');
@@ -122,7 +134,7 @@ class PledgeRoutes extends BaseRoute
          // UPDATE PLEDGE TYPE
          $method === 'PUT' && $pathParts[0] === 'pledge' && ($pathParts[1] ?? '') === 'type' && ($pathParts[2] ?? '') === 'update' && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.edit');
             $typeId = self::getIdFromPath($pathParts, 3, 'Pledge Type ID');
             $payload = self::getPayload();
             $result = PledgeType::update($typeId, $payload);
@@ -132,7 +144,7 @@ class PledgeRoutes extends BaseRoute
          // DELETE PLEDGE TYPE
          $method === 'DELETE' && $pathParts[0] === 'pledge' && ($pathParts[1] ?? '') === 'type' && ($pathParts[2] ?? '') === 'delete' && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.delete');
             $typeId = self::getIdFromPath($pathParts, 3, 'Pledge Type ID');
             $result = PledgeType::delete($typeId);
             ResponseHelper::success($result, 'Pledge type deleted');

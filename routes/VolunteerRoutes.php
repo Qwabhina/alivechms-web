@@ -55,7 +55,7 @@ class VolunteerRoutes extends BaseRoute
          // CREATE VOLUNTEER ROLE
          $method === 'POST' && $pathParts[0] === 'volunteer' && ($pathParts[1] ?? '') === 'role' && ($pathParts[2] ?? '') === 'create' => (function () {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.create');
 
             $payload = self::getPayload();
 

@@ -8,24 +8,9 @@ import { computed } from 'vue'
 import { RouterView, useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
 import { useUiStore } from '@/stores/ui.store'
-import { ChSidebar, ChSidebarItem, ChModal, ChButton, type NavItem } from '@/design-system'
-import {
-  Users,
-  Wallet,
-  CalendarDays,
-  Settings,
-  LogOut,
-  UsersRound,
-  PiggyBank,
-  Receipt,
-  Gauge,
-  UserCog,
-  Shield,
-  Home,
-  Building2,
-  ListTodo,
-  FolderTree,
-} from '@lucide/vue'
+import { ChSidebar, ChSidebarItem, ChModal, ChButton } from '@/design-system'
+import { LogOut } from '@lucide/vue'
+import { sidebarItems, activeSidebarPath } from '@/router/sidebar'
 
 const auth = useAuthStore()
 const ui = useUiStore()
@@ -33,97 +18,7 @@ const router = useRouter()
 const route = useRoute()
 
 /* ── Nav items ─────────────────────────────────────────────────────────── */
-const navItems = computed<NavItem[]>(() => {
-  const items: NavItem[] = []
-
-  if (auth.hasPermission('reports.view')) {
-    items.push({ label: 'Dashboard', to: '/dashboard', icon: Gauge })
-  }
-
-  // Members Section
-  if (auth.hasPermission('members.view')) {
-    items.push({
-      label: 'Members & People',
-      icon: UsersRound,
-      children: [
-        { label: 'Members', to: '/members', icon: Users },
-        { label: 'Member Directory', to: '/members/directory', icon: Contact },
-        { label: 'Families', to: '/families/directory', icon: Home },
-      ],
-    })
-  }
-
-  // Users Section (Members with system access)
-  if (auth.hasPermission('reports.view') || auth.hasPermission('roles.view')) {
-    const userChildren = []
-    if (auth.hasPermission('reports.view')) {
-      userChildren.push({ label: 'System Users', to: '/users', icon: UserCog })
-    }
-    if (auth.hasPermission('reports.view')) {
-      userChildren.push({ label: 'Roles & Permissions', to: '/users/roles', icon: Shield })
-    }
-    items.push({
-      label: 'User Management',
-      icon: UserCog,
-      children: userChildren,
-    })
-  }
-
-  // Groups Section
-  if (auth.hasPermission('groups.view')) {
-    items.push({
-      label: 'Groups',
-      icon: UsersRound,
-      children: [
-        { label: 'Groups', to: '/groups', icon: UsersRound },
-        { label: 'Group Directory', to: '/groups/directory', icon: Building2 },
-      ],
-    })
-  }
-
-  // Events Section
-  if (auth.hasPermission('events.view')) {
-    items.push({
-      label: 'Events',
-      icon: CalendarDays,
-      children: [
-        { label: 'Events', to: '/events', icon: CalendarDays },
-        { label: 'Event Directory', to: '/events/directory', icon: ListTodo },
-      ],
-    })
-  }
-
-  // Finance Section with children
-  if (auth.hasPermission('finances.view') || auth.hasPermission('contributions.view')) {
-    const financeChildren = []
-    if (auth.hasPermission('finances.view')) {
-      financeChildren.push({ label: 'Contributions', to: '/finance/contributions', icon: PiggyBank })
-    }
-    if (auth.hasPermission('finances.view')) {
-      financeChildren.push({ label: 'Expenses', to: '/finance/expenses', icon: Receipt })
-    }
-    items.push({
-      label: 'Finance',
-      icon: Wallet,
-      children: financeChildren,
-    })
-  }
-
-  // Settings Section
-  if (auth.hasPermission('settings.view')) {
-    items.push({
-      label: 'Settings',
-      icon: Settings,
-      children: [
-        { label: 'General Settings', to: '/settings', icon: Settings },
-        { label: 'Branches', to: '/settings/branches', icon: Building2 },
-        { label: 'Lookups', to: '/settings/lookups', icon: FolderTree },
-      ],
-    })
-  }
-
-  return items
-})
+const navItems = computed(() => sidebarItems(router, auth.hasPermission))
 
 /* ── Logout ────────────────────────────────────────────────────────────── */
 async function handleLogout() {
@@ -153,7 +48,6 @@ async function handleNavigate(to: string) {
 
 /* ── Topbar user object ─────────────────────────────────────────────────── */
 import { normalizeProfileImage } from '@/utils/image'
-import { Contact } from '@lucide/vue'
 
 const topbarUser = computed(() =>
   auth.user
@@ -166,7 +60,7 @@ const topbarUser = computed(() =>
 )
 
 /* ── Current route for ChSidebarItem active state ──────────────────────── */
-const currentRoute = computed(() => route.path)
+const currentRoute = computed(() => activeSidebarPath(router, route))
 </script>
 
 <template>
@@ -258,7 +152,8 @@ const currentRoute = computed(() => route.path)
   flex-direction: column;
   min-height: 100vh;
   transition: margin-left var(--ch-duration-slow) var(--ch-ease-out);
-  background-color: var(--ch-color-bg-subtle);
+  min-width: 0;
+  background-color: var(--ch-color-bg);
 }
 
 .app-layout--collapsed .app-main {
@@ -267,7 +162,7 @@ const currentRoute = computed(() => route.path)
 
 .app-content {
   flex: 1;
-  padding: var(--ch-space-6);
+  padding: clamp(1rem, 2.3vw, 2.25rem);
 }
 
 /* ── Topbar title — icon + text, no ChPageHeader chrome ──────────────── */
@@ -283,7 +178,8 @@ const currentRoute = computed(() => route.path)
 }
 
 .topbar-page-title__text {
-  font-size: var(--ch-text-base);
+  letter-spacing: -.025em;
+  font-size: var(--ch-text-lg);
   font-weight: var(--ch-font-semibold);
   color: var(--ch-color-text);
   white-space: nowrap;

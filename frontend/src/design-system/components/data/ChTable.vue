@@ -598,9 +598,9 @@ async function handleExport(config: ExportDialogResult) {
 /* ─── Table wrapper ───────────────────────────────────────────────────────── */
 .ch-table-wrapper {
   overflow-x:    auto;
-  border:        1px solid var(--ch-color-border-strong);
+  border:        1px solid var(--ch-color-border);
   border-radius: var(--ch-radius-sm);
-  box-shadow:    var(--ch-shadow-md); /* sharp structural shadow */
+  box-shadow:    var(--ch-shadow-sm);
 }
 
 /* ─── Table ───────────────────────────────────────────────────────────────── */

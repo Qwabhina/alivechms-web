@@ -46,7 +46,6 @@ use AliveChMS\Core\System\BaseRoute;
 use AliveChMS\Core\System\Helpers;
 use AliveChMS\Core\System\ORM;
 use AliveChMS\Core\System\ResponseHelper;
-use Exception;
 
 class MembershipTypeRoutes extends BaseRoute
 {
@@ -61,7 +60,7 @@ class MembershipTypeRoutes extends BaseRoute
          // CREATE MEMBERSHIP TYPE
          $method === 'POST' && $path === 'membershiptype/create' => (function () {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.create');
 
             $payload = self::getPayload();
 
@@ -70,9 +69,9 @@ class MembershipTypeRoutes extends BaseRoute
          })(),
 
          // UPDATE MEMBERSHIP TYPE
-         $method === 'POST' && $pathParts[0] === 'membershiptype' && ($pathParts[1] ?? '') === 'update' && isset($pathParts[2]) => (function () use ($pathParts) {
+         in_array($method, ['POST', 'PUT'], true) && $pathParts[0] === 'membershiptype' && ($pathParts[1] ?? '') === 'update' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.edit');
 
             $typeId = self::getIdFromPath($pathParts, 2, 'Membership Type ID');
 
@@ -83,9 +82,9 @@ class MembershipTypeRoutes extends BaseRoute
          })(),
 
          // DELETE MEMBERSHIP TYPE
-         $method === 'POST' && $pathParts[0] === 'membershiptype' && ($pathParts[1] ?? '') === 'delete' && isset($pathParts[2]) => (function () use ($pathParts) {
+         in_array($method, ['POST', 'DELETE'], true) && $pathParts[0] === 'membershiptype' && ($pathParts[1] ?? '') === 'delete' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.delete');
 
             $typeId = self::getIdFromPath($pathParts, 2, 'Membership Type ID');
 

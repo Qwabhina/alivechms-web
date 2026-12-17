@@ -291,7 +291,7 @@ const userInitials = computed(() => {
   padding: 0 var(--ch-space-6);
 
   background-color: var(--ch-color-surface);
-  border-bottom: 1px solid var(--ch-color-border-strong);
+  border-bottom: 1px solid var(--ch-color-border);
 }
 
 /* ─── Left Zone ───────────────────────────────────────────────────────────── */

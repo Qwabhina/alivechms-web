@@ -14,13 +14,12 @@ import type {
 import type {
   AssignRoleInput,
   ApiResponse,
-  PaginatedResponse,
 } from '@/types'
 
 export const roleService = {
   // Roles
-  async list(): Promise<ApiResponse<PaginatedResponse<Role>>> {
-    return http.get('role/all').then((res) => res.data)
+  async list(): Promise<ApiResponse<Role[]>> {
+    return http.get('role/catalog').then((res) => res.data)
   },
 
   async get(id: number): Promise<ApiResponse<RoleWithPermissions>> {

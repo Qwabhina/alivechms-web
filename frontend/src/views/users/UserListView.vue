@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useAuthStore } from '@/stores/auth.store'
 import { useRouter } from 'vue-router'
 import { userService } from '@/services/user.service'
 import { roleService } from '@/services/role.service'
@@ -23,13 +24,7 @@ import {
   ChEmptyState,
 } from '@/design-system'
 
-// Icons
-import {
-  Search,
-  UserX,
-  Activity,
-  RefreshCw,
-} from '@lucide/vue'
+const auth = useAuthStore()
 
 // Router
 const router = useRouter()
@@ -100,7 +95,7 @@ const bulkAction = ref<'activate' | 'deactivate' | 'revoke'>('activate')
 const activeFiltersCount = computed(() => {
   let count = 0
   if (filters.search) count++
-  if (filters.is_active !== undefined) count++
+  if (filters.is_active && filters.is_active !== 'all') count++
   return count
 })
 
@@ -118,6 +113,7 @@ async function loadUsers(page = 1) {
     }
     const response = await userService.list(page, pageSize.value, apiFilters as UserFilters)
     if (response?.data) {
+      selectedUsers.value.clear()
       users.value = response.data.data || []
       totalUsers.value = (response.data as any).meta?.total || 0
       currentPage.value = page
@@ -144,7 +140,7 @@ async function loadRoles() {
   try {
     const response = await roleService.list()
     if (response?.data) {
-      availableRoles.value = (response.data || []) as unknown as Role[]
+      availableRoles.value = response.data.filter(role => role.is_active && !role.is_system)
     }
   } catch {
     console.error('Failed to load roles')
@@ -154,7 +150,7 @@ async function loadRoles() {
 onMounted(() => {
   loadUsers()
   loadStats()
-  loadRoles()
+  if (auth.hasPermission('roles.manage')) loadRoles()
 })
 
 // ─── Selection ──────────────────────────────────────────────────────────────
@@ -180,13 +176,9 @@ function clearFilters() {
   loadUsers(1)
 }
 
-function handleSort(column: string) {
-  if (filters.sort_by === column) {
-    filters.sort_dir = filters.sort_dir === 'ASC' ? 'DESC' : 'ASC'
-  } else {
-    filters.sort_by = column as keyof UserFilters
-    filters.sort_dir = 'ASC'
-  }
+function handleSort(column: string | null, direction: 'asc' | 'desc' | null) {
+  filters.sort_by = column ?? 'CreatedAt'
+  filters.sort_dir = direction === 'asc' ? 'ASC' : 'DESC'
   loadUsers(1)
 }
 
@@ -203,7 +195,7 @@ async function searchEligibleMembers() {
       eligibleMembers.value = response.data || []
     }
   } catch (error) {
-    console.error('Failed to search members:', error)
+    toast.error('Unable to search members.')
   }
 }
 
@@ -246,6 +238,8 @@ async function handleGrantAccess() {
     })
     toast.success('System access granted successfully')
     grantAccessModal.close()
+    grantForm.password = ''
+    grantForm.confirmPassword = ''
     loadUsers()
     loadStats()
   } catch (e: unknown) {
@@ -429,8 +423,11 @@ async function handleBulkAction() {
 
 // ─── Navigation ──────────────────────────────────────────────────────────────
 
-function viewUserDetail(user: User) {
-  router.push(`/users/${user.MbrID}`)
+function startGrant() {
+  memberSearchQuery.value = ''
+  eligibleMembers.value = []
+  Object.assign(grantForm, { mbr_id: 0, username: '', password: '', confirmPassword: '', role_ids: [] })
+  grantAccessModal.open()
 }
 
 function navigateToRoles() {
@@ -441,12 +438,12 @@ function navigateToRoles() {
 <template>
   <div class="user-management">
     <!-- Header -->
-    <ChPageHeader title="User Management" subtitle="Manage system users, roles, and permissions">
+    <ChPageHeader title="System Users" subtitle="Manage account access and role assignments.">
       <template #actions>
-        <ChButton variant="secondary" left-icon="shield" @click="navigateToRoles">
+        <ChButton v-if="auth.hasPermission('roles.manage')" variant="secondary" left-icon="shield" @click="navigateToRoles">
           Manage Roles
         </ChButton>
-        <ChButton variant="primary" left-icon="plus" @click="grantAccessModal.open">
+        <ChButton variant="primary" left-icon="plus" @click="startGrant">
           Grant Access
         </ChButton>
       </template>
@@ -535,15 +532,16 @@ function navigateToRoles() {
     <!-- Users Table -->
     <ChCard>
       <ChTable
+        row-key="MbrID"
         :rows="users"
         :columns="[
-          { key: 'select', label: '', width: '40px' },
-          { key: 'user', label: 'User', sortable: true },
-          { key: 'username', label: 'Username', sortable: true },
-          { key: 'status', label: 'Status', width: '100px' },
-          { key: 'last_login', label: 'Last Login', sortable: true },
-          { key: 'roles', label: 'Roles' },
-          { key: 'actions', label: '', width: '120px' },
+          { type: 'slot', key: 'select', label: '', width: '40px' },
+          { type: 'slot', key: 'user', label: 'User', sortable: true },
+          { type: 'slot', key: 'username', label: 'Username', sortable: true },
+          { type: 'slot', key: 'status', label: 'Status', width: '100px' },
+          { type: 'slot', key: 'last_login', label: 'Last Login', sortable: true },
+          { type: 'slot', key: 'roles', label: 'Roles' },
+          { type: 'slot', key: 'actions', label: '', width: '120px' },
         ]"
         :loading="loading"
         @sort="handleSort"
@@ -552,6 +550,7 @@ function navigateToRoles() {
         <template #cell-select="{ row }">
           <input
             type="checkbox"
+            :disabled="row.MbrID === auth.user?.MbrID"
             :checked="selectedUsers.has((row as User).MbrID)"
             @change="toggleSelectUser((row as User).MbrID)"
           />
@@ -576,7 +575,7 @@ function navigateToRoles() {
 
         <!-- Status Cell -->
         <template #cell-status="{ row }">
-          <ChBadge :variant="stats && stats.active_users / stats.total_users > 0.8 ? 'primary' : 'secondary'">
+          <ChBadge :variant="row.IsActive ? 'success' : 'secondary'">
             {{ (row as User).IsActive ? 'Active' : 'Inactive' }}
           </ChBadge>
         </template>
@@ -610,48 +609,13 @@ function navigateToRoles() {
         <!-- Actions Cell -->
         <template #cell-actions="{ row }">
           <div class="action-buttons">
-            <ChButton
-              variant="ghost"
-              size="sm"
-              :left-icon="(row as User).IsActive ? 'lock' : 'unlock'"
-              @click="toggleUserActive(row as User)"
-              :title="(row as User).IsActive ? 'Deactivate' : 'Activate'"
-            />
-            <ChButton
-              variant="ghost"
-              size="sm"
-              left-icon="shield"
-              @click="openRolesModal(row as User)"
-              title="Manage Roles"
-            />
-            <ChButton
-              variant="ghost"
-              size="sm"
-              left-icon="key"
-              @click="openPasswordModal(row)"
-              title="Reset Password"
-            />
-            <ChButton
-              variant="ghost"
-              size="sm"
-              left-icon="more-vertical"
-              class="dropdown-trigger"
-            >
-              <template #dropdown>
-                <div class="dropdown-menu">
-                  <button class="dropdown-item" @click="viewUserDetail(row)">
-                    <Activity :size="14" /> View Activity
-                  </button>
-                  <button class="dropdown-item" @click="openActivityModal(row)">
-                    <RefreshCw :size="14" /> View Log
-                  </button>
-                  <hr />
-                  <button class="dropdown-item danger" @click="openRevokeModal(row)">
-                    <UserX :size="14" /> Revoke Access
-                  </button>
-                </div>
-              </template>
-            </ChButton>
+            <ChButton size="sm" variant="ghost" @click="openActivityModal(row)">Activity</ChButton>
+            <template v-if="row.MbrID !== auth.user?.MbrID">
+              <ChButton size="sm" variant="ghost" @click="toggleUserActive(row)">{{ row.IsActive ? 'Deactivate' : 'Activate' }}</ChButton>
+              <ChButton v-if="auth.hasPermission('roles.manage')" size="sm" variant="ghost" @click="openRolesModal(row)">Roles</ChButton>
+              <ChButton size="sm" variant="ghost" @click="openPasswordModal(row)">Reset password</ChButton>
+              <ChButton size="sm" variant="danger" @click="openRevokeModal(row)">Revoke</ChButton>
+            </template>
           </div>
         </template>
       </ChTable>
@@ -663,7 +627,7 @@ function navigateToRoles() {
         title="No users found"
         description="No members have been granted system access yet."
       >
-        <ChButton variant="primary" left-icon="plus" @click="grantAccessModal.open">
+        <ChButton variant="primary" left-icon="plus" @click="startGrant">
           Grant Access
         </ChButton>
       </ChEmptyState>
@@ -672,7 +636,8 @@ function navigateToRoles() {
       <ChPagination
         v-if="totalPages > 1"
         :page="currentPage"
-        :total="totalPages"
+        :total="totalUsers"
+        :page-size="pageSize"
         @update:page="loadUsers"
       />
     </ChCard>
@@ -733,7 +698,7 @@ function navigateToRoles() {
           </ChFormField>
         </div>
 
-        <div v-if="grantForm.mbr_id" class="form-section">
+        <div v-if="grantForm.mbr_id && availableRoles.length" class="form-section">
           <h4>3. Assign Roles (Optional)</h4>
           <div class="roles-selection">
             <label
@@ -1035,6 +1000,7 @@ function navigateToRoles() {
 
 /* Action Buttons */
 .action-buttons {
+  flex-wrap: wrap;
   display: flex;
   gap: var(--ch-space-1);
 }
@@ -1227,5 +1193,15 @@ function navigateToRoles() {
 
 .mt-4 {
   margin-top: var(--ch-space-4);
+}
+
+@media (max-width: 720px) {
+  .user-management :deep(.ch-page-header) { flex-direction: column; align-items: stretch; gap: .75rem; margin-bottom: 0; }
+  .user-management :deep(.ch-page-header__actions) { margin-left: 0; flex-wrap: wrap; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .stat-card, .filters-card { padding: 0; }
+  .stat-value { font-size: 1.4rem; }
+  .filters-row, .filters-expanded, .bulk-actions-bar, .bulk-buttons, .member-search { flex-wrap: wrap; }
+  .search-box { flex: 1 0 100%; padding: 0; min-width: 0; }
 }
 </style>

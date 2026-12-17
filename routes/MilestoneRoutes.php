@@ -120,7 +120,7 @@ class MilestoneRoutes extends BaseRoute
          // CREATE MILESTONE TYPE
          $method === 'POST' && $path === 'milestone/type/create' => (function () {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.create');
             $payload = self::getPayload();
             $result = MilestoneType::create($payload);
             ResponseHelper::created($result, 'Milestone type created');
@@ -129,7 +129,7 @@ class MilestoneRoutes extends BaseRoute
          // UPDATE MILESTONE TYPE
          $method === 'PUT' && $pathParts[0] === 'milestone' && ($pathParts[1] ?? '') === 'type' && ($pathParts[2] ?? '') === 'update' && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.edit');
             $typeId = self::getIdFromPath($pathParts, 3, 'Milestone Type ID');
             $payload = self::getPayload();
             $result = MilestoneType::update($typeId, $payload);
@@ -139,7 +139,7 @@ class MilestoneRoutes extends BaseRoute
          // DELETE MILESTONE TYPE
          $method === 'DELETE' && $pathParts[0] === 'milestone' && ($pathParts[1] ?? '') === 'type' && ($pathParts[2] ?? '') === 'delete' && isset($pathParts[3]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.delete');
             $typeId = self::getIdFromPath($pathParts, 3, 'Milestone Type ID');
             $result = MilestoneType::delete($typeId);
             ResponseHelper::success($result, 'Milestone type deleted');

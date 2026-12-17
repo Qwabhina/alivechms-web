@@ -102,7 +102,7 @@ class Auth
             throw new Exception('Invalid credentials');
         }
 
-        if ($user['IsLocked'] || $user['MembershipStatus'] !== 'Active') {
+        if (!$user['IsActive'] || $user['IsLocked'] || $user['MembershipStatus'] !== 'Active') {
             throw new Exception('Account locked or inactive.');
         }
 
@@ -112,6 +112,7 @@ class Auth
             'LastLoginIP' => $_SERVER['REMOTE_ADDR'] ?? null
         ]);
 
+        \AliveChMS\Core\System\AuditLog::logLogin($username, true, (int)$user['UserID']);
         $roles = RBAC::getUserRoles((int) $user['MbrID']);
         $roleNames = array_column($roles, 'RoleName');
 
@@ -131,7 +132,7 @@ class Auth
             TokenManager::setRefreshTokenCookie($refreshToken, $remember);
 
         $user['permissions'] = RBAC::getUserPermissions((int) $user['MbrID']);
-        unset($user['PasswordHash']);
+        unset($user['PasswordHash'], $user['TwoFactorSecret']);
 
         return [
             'access_token' => self::generateAccessToken($userData),
@@ -162,7 +163,8 @@ class Auth
         }
 
         $user = $repo->findUserByUsername($decoded['username']);
-        if (!$user) {
+        if (!$user || !$user['IsActive'] || $user['IsLocked'] || $user['MembershipStatus'] !== 'Active'
+            || (int)$session['UserID'] !== (int)$user['UserID']) {
             $repo->revokeSession((int) $session['SessionID']);
             ResponseHelper::error('User not found');
         }
@@ -186,7 +188,7 @@ class Auth
         TokenManager::setRefreshTokenCookie($newRefreshToken);
 
         $user['permissions'] = RBAC::getUserPermissions((int) $user['MbrID']);
-        unset($user['PasswordHash']);
+        unset($user['PasswordHash'], $user['TwoFactorSecret']);
 
         return [
             'access_token' => self::generateAccessToken($userData),

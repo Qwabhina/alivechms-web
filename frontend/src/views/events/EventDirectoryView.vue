@@ -41,6 +41,8 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(24)
 const isLoading = ref(false)
+const loadFailed = ref(false)
+let latestRequest = 0
 const search = ref('')
 const viewMode = ref<ViewMode>('grid')
 const statusFilter = ref<EventStatus>('all')
@@ -154,6 +156,8 @@ const filteredEvents = computed(() => {
 // ─── Data Loading ─────────────────────────────────────────────────────────────
 
 async function loadEvents() {
+  const request = ++latestRequest
+  loadFailed.value = false
   isLoading.value = true
   try {
     const filters: EventListFilters = {
@@ -167,21 +171,19 @@ async function loadEvents() {
 
     const res = await eventService.list(page.value, pageSize.value, filters)
 
-    if (res?.status === 'success' && res.data) {
-      events.value = res.data.data || []
-      total.value = res.data.pagination?.total || 0
-    } else {
-      events.value = []
-      total.value = 0
-    }
+    if (request !== latestRequest) return
+    events.value = res.data
+    total.value = res.pagination.total
     selectedEvents.value.clear()
   } catch (err) {
+    if (request !== latestRequest) return
+    loadFailed.value = true
     console.error('Failed to load events:', err)
     toast.error('Failed to load events.')
     events.value = []
     total.value = 0
   } finally {
-    isLoading.value = false
+    if (request === latestRequest) isLoading.value = false
   }
 }
 
@@ -479,8 +481,13 @@ onMounted(() => {
 
     <!-- ─── Content Area ────────────────────────────────────────────────────── -->
     <div class="content-wrapper">
+      <div v-if="loadFailed" class="empty-state" role="alert">
+        <ChEmptyState icon="calendar" title="Could not load events" description="Please try again.">
+          <ChButton variant="primary" @click="loadEvents">Retry</ChButton>
+        </ChEmptyState>
+      </div>
       <!-- GRID VIEW -->
-      <div v-if="viewMode === 'grid'" class="grid-view">
+      <div v-else-if="viewMode === 'grid'" class="grid-view">
         <div v-if="isLoading" class="loading-grid">
           <ChSkeleton v-for="i in 12" :key="i" class="event-card-skeleton" />
         </div>

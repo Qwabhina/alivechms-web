@@ -46,7 +46,7 @@ class ExpenseCategoryRoutes extends BaseRoute
          // CREATE EXPENSE CATEGORY
          $method === 'POST' && $path === 'expensecategory/create' => (function () {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.create');
 
             $payload = self::getPayload();
 
@@ -57,7 +57,7 @@ class ExpenseCategoryRoutes extends BaseRoute
          // UPDATE EXPENSE CATEGORY
          $method === 'PUT' && $pathParts[0] === 'expensecategory' && ($pathParts[1] ?? '') === 'update' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.edit');
 
             $categoryId = self::getIdFromPath($pathParts, 2, 'Category ID');
 
@@ -70,7 +70,7 @@ class ExpenseCategoryRoutes extends BaseRoute
          // DELETE EXPENSE CATEGORY
          $method === 'DELETE' && $pathParts[0] === 'expensecategory' && ($pathParts[1] ?? '') === 'delete' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('settings.edit');
+            self::authorize('reference_data.delete');
 
             $categoryId = self::getIdFromPath($pathParts, 2, 'Category ID');
 

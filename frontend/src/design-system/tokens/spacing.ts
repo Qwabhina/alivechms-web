@@ -53,49 +53,27 @@ export const spacing = {
 } as const
 
 // ─── Border Radius ────────────────────────────────────────────────────────────
-/**
- * Controls the roundness of corners.
- *
- * Token scale (intentionally compact):
- *  - `radius-none`: 0px (sharp)
- *  - `radius-sm`:   0.125rem (2px)
- *  - `radius-md`:   0.25rem  (4px)
- *  - `radius-lg`:   0.375rem (6px)
- *  - larger tokens increase progressively for larger surfaces
- *
- * Uses `rem` units so values respect the root font-size and user accessibility preferences.
- */
 export const radius = {
   'radius-none': '0px', // 0px — sharp corner
-  'radius-sm': '0.125rem', // 2px — subtle rounding for most UI elements
-  'radius-md': '0.25rem', // 4px — inputs, small panels
-  'radius-lg': '0.375rem', // 6px — cards, medium panels
-  'radius-xl': '0.5rem', // 8px — larger containers
+  'radius-sm': '0.375rem',
+  'radius-md': '0.5625rem',
+  'radius-lg': '0.75rem',
+  'radius-xl': '0.875rem',
   'radius-2xl': '1rem', // 16px — large layout containers
   'radius-3xl': '1.5rem', // 24px — very rounded display surfaces
   'radius-full': '9999px', // Kept for true circles (avatars, radio buttons, dots)
 } as const
 
 // ─── Shadows (Elevation System) ───────────────────────────────────────────────
-/**
- * Box shadows that represent the elevation of a surface.
- * For the sharp aesthetic, these are solid, unblurred offset shadows
- * (brutalism-lite) rather than soft diffuse shadows.
- */
 export const shadows = {
   'shadow-none': 'none',
-  // All shadow values reference --ch-color-shadow, a semantic token defined in
-  // colors.ts. In light mode it resolves to rgba(0,0,0,0.75) (near-black);
-  // in dark mode it resolves to rgba(255,255,255,0.12) (near-white).
-  // This means the brutalism hard-edge shadows stay visible on both light
-  // (white) and dark (deep-navy) surfaces without any per-component overrides.
-  'shadow-xs': '1px 1px 0px 0px var(--ch-color-shadow)',
-  'shadow-sm': '2px 2px 0px 0px var(--ch-color-shadow)',
-  'shadow-md': '4px 4px 0px 0px var(--ch-color-shadow)',
-  'shadow-lg': '8px 8px 0px 0px var(--ch-color-shadow)',
-  'shadow-xl': '12px 12px 0px 0px var(--ch-color-shadow)',
-  'shadow-2xl': '16px 16px 0px 0px var(--ch-color-shadow)',
-  'shadow-inner': 'inset 2px 2px 0px 0px var(--ch-color-shadow)',
+  'shadow-xs': '0 1px 3px var(--ch-color-shadow)',
+  'shadow-sm': '0 2px 8px var(--ch-color-shadow)',
+  'shadow-md': '0 6px 20px var(--ch-color-shadow)',
+  'shadow-lg': '0 10px 30px var(--ch-color-shadow)',
+  'shadow-xl': '0 16px 44px var(--ch-color-shadow)',
+  'shadow-2xl': '0 20px 60px var(--ch-color-shadow)',
+  'shadow-inner': 'inset 0 1px 3px var(--ch-color-shadow)',
 } as const
 
 // ─── Transitions ──────────────────────────────────────────────────────────────
