@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . "/../vendor/autoload.php";
 
+use AliveChMS\Core\Identity\Auth;
 use AliveChMS\Core\People\Member;
 use AliveChMS\Core\Services\FileUploadService;
 use AliveChMS\Core\System\BaseRoute;
@@ -127,17 +128,7 @@ class MemberRoutes extends BaseRoute
                 $memberId = self::getIdFromPath($pathParts, 2, 'Member ID');
 
                 // Allow users to upload their own photo OR require edit_members permission for others
-                $currentUserId = self::getCurrentUserId();
-                $isOwnProfile = false;
-
-                // Check if this is the user's own profile
-                if ($currentUserId) {
-                    $orm = new ORM();
-                    $userAuth = $orm->getWhere('user_authentication', ['MbrID' => $currentUserId]);
-                    if (!empty($userAuth) && $userAuth[0]['MbrID'] == $memberId) {
-                        $isOwnProfile = true;
-                    }
-                }
+                $isOwnProfile = Auth::getCurrentMemberId() === $memberId;
 
                 // If not own profile, require edit_members permission
                 if (!$isOwnProfile) {
@@ -156,9 +147,6 @@ class MemberRoutes extends BaseRoute
             $method === 'GET' && $pathParts[0] === 'member' && ($pathParts[1] ?? '') === 'view' && isset($pathParts[2]) => (function () use ($pathParts) {
                 self::authenticate();
                 self::authorize('members.view');
-
-                // Cache for 5 minutes
-                self::setCacheHeaders(300, false, true);
 
                 $memberId = self::getIdFromPath($pathParts, 2, 'Member ID');
 

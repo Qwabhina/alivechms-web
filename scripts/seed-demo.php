@@ -107,7 +107,7 @@ try {
     // Keep legacy grants even when no current route references them.
     $perms=array_fill_keys(['groups.create','groups.edit','expenses.edit'], true);
     foreach (array_merge(glob($root.'/routes/*.php'),[$root.'/frontend/src/router/index.ts']) as $file) {
-        preg_match_all("~(?:authorize\(\s*|permission:\s*)['\"]([\w.-]+)['\"]~",file_get_contents($file),$matches);
+        preg_match_all("~(?:authorize\(\s*|permission:\s*)['\"]([\w-]+(?:\.[\w-]+)*)['\"]~",file_get_contents($file),$matches);
         foreach ($matches[1] as $p) $perms[$p]=true;
     }
     $perms += \AliveChMS\Core\Identity\PermissionCatalog::SETTINGS + \AliveChMS\Core\Identity\PermissionCatalog::FINANCE + \AliveChMS\Core\Identity\PermissionCatalog::ANALYTICS + \AliveChMS\Core\Identity\PermissionCatalog::OPERATIONS;

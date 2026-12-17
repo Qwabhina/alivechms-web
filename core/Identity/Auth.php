@@ -57,6 +57,7 @@ class Auth
     {
         $issuedAt = time();
         return JWT::encode([
+            'jti' => bin2hex(random_bytes(16)),
             'iat' => $issuedAt,
             'exp' => $issuedAt + $ttl,
             'auth_user_id' => $user['UserID'],

@@ -1,5 +1,17 @@
 # OneChurch Super Admin navigation
 
+## Branch access and granular permissions
+
+The `reports.dashboard` grant on an active system role gives Super Admin system-wide access. Other users start in their active home branch. A role's additional branches extend only that role's grants. The API resolves current assignments and permissions on each request, so removing a branch assignment or grant takes effect for existing access tokens. Refresh returns users to their home branch if their selected branch was revoked.
+
+For upgrades, back up the database including routines, triggers and views. Apply the earlier migrations for the installed version, then run `C:/xampp/php/php.exe migrations/branch_access.php` before serving the new PHP and frontend. For a clean demo, import `alive_chms.sql` and run the demo seeder with `--commit`. The seeder runs the branch migration. The migration also runs against an empty schema import when provisioning without demo data.
+
+The migration adds a companion `<database>_branch` schema with views and an `active_branch()` function. The migration account needs privileges to create this schema, its views and function, and to change the base schema. The application connection needs its usual base-schema data privileges, data privileges on the companion views, and `EXECUTE` on the companion function. Include the companion schema in database provisioning and restores, or rebuild it by rerunning the migration. Legacy grants map to their replacement actions and no additional branches are assigned during migration. Existing messages, templates and sermons without a branch owner remain available in system scope.
+
+On the seeded local demo, run `C:/xampp/php/php.exe scripts/check-branch-access.php`. The check rolls back fixture writes. `DB_PORT` can point these commands at a separate MariaDB instance. After the migration, rebuild the frontend and refresh existing sessions so the interface loads the active branch and its current permissions.
+
+Verified on MariaDB 10.4.32 against an empty schema, a fresh seeded demo, and a demo seeded with the pre-branch-access code. The migration ran twice on each path. All 30 scoped database checks passed on the seeded databases. The upgrade preserved the checked member, giving, spending, attendance and operations totals and mapped the legacy test role's grants. The 35 authenticated HTTP checks used a separate database account with data privileges and function execution only. They covered home and assigned branch reads, cross-branch read and write denials, per-report grants, and revocation with an existing token.
+
 ## Phase 6 delivery and verification · 17 December 2026
 
 - People adds Visitors & Follow-up and Milestones. Record visits, schedule follow-up and link or convert a visitor to a member.

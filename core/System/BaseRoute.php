@@ -114,6 +114,7 @@ abstract class BaseRoute
     */
    protected static function authenticate(bool $required = true): bool
    {
+      self::disableCache();
       $token = Auth::getBearerToken();
 
       if (!$token) {
@@ -154,7 +155,7 @@ abstract class BaseRoute
          }
       }
       self::$decodedToken = $decoded;
-      self::$currentUserId = (int) (self::$decodedToken['user_id'] ?? 0);
+      self::$currentUserId = (int) $decoded['auth_user_id'];
 
       return true;
    }

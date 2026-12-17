@@ -31,6 +31,7 @@ final class PermissionCatalog
         'expenses.edit'=>['expenses.edit','expenses.cancel','expenses.upload','expenses.remove'],
         'budgets.edit'=>['budgets.edit','budgets.add','budgets.remove'],
         'reports.view'=>[],
+        'reports.'=>[],
         'finances.reports'=>['reports.income','reports.variance','reports.spending','reports.giving','reports.balance'],
     ];
 
