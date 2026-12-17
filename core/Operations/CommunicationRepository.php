@@ -59,6 +59,8 @@ class CommunicationRepository
 
     public function updateDelivery(int $commId, int $memberId, array $data): int
     {
+        if (!$this->orm->runQuery("SELECT 1 FROM communication_delivery WHERE CommID=:c AND MbrID=:m AND Status!='Simulated'",
+            [':c'=>$commId,':m'=>$memberId])) return 0;
         return $this->orm->update('communication_delivery', $data, ['CommID' => $commId, 'MbrID' => $memberId]);
     }
 
@@ -76,15 +78,15 @@ class CommunicationRepository
                 'cd.Status',
                 'cd.DeliveredAt'
             ],
-            conditions: ['cd.MbrID' => ':user_id'],
-            params: [':user_id' => $userId],
+            conditions: ['cd.MbrID' => ':user_id','cd.Status !=' => ':simulation'],
+            params: [':user_id' => $userId,':simulation'=>'Simulated'],
             orderBy: ['c.CreatedAt' => 'DESC'],
             limit: $limit,
             offset: $offset
         );
 
         $total = $this->orm->runQuery(
-            "SELECT COUNT(*) AS total FROM communication_delivery WHERE MbrID = :uid",
+            "SELECT COUNT(*) AS total FROM communication_delivery WHERE MbrID = :uid AND Status!='Simulated'",
             [':uid' => $userId]
         )[0]['total'];
 

@@ -13,9 +13,13 @@ describe('Super Admin navigation', () => {
     const menu = sidebarItems(router, () => true)
     const links = menu.flatMap(item => item.children ?? [item])
     expect(links.map(item => item.to)).toEqual([
-      '/dashboard', '/members', '/members/directory', '/families', '/groups', '/events',
+      '/dashboard', '/members', '/members/directory', '/families', '/people/visitors', '/people/milestones',
+      '/groups', '/groups/volunteers', '/events', '/events/attendance',
       '/finance/contributions', '/finance/expenses', '/finance/approvals',
-      '/finance/budgets', '/finance/pledges', '/reports/finance', '/users', '/users/roles', '/admin/audit', '/settings',
+      '/finance/budgets', '/finance/pledges', '/reports/membership', '/reports/attendance', '/reports/finance',
+      '/communications/messages', '/communications/templates', '/communications/history',
+      '/resources/documents', '/resources/assets', '/resources/maintenance', '/resources/sermons',
+      '/users', '/users/roles', '/admin/audit', '/settings',
       '/settings/branches', '/settings/fiscal-years', '/settings/lookups',
     ])
     for (const item of links) {
@@ -33,6 +37,26 @@ describe('Super Admin navigation', () => {
   it.each([['budgets.view','/finance/budgets'],['pledges.view','/finance/pledges'],['finances.reports','/reports/finance']])(
     'isolates %s', (key,path) => expect(sidebarItems(router,k=>k===key).map(i=>i.to)).toEqual([path]),
   )
+
+  it.each(['membership','attendance'])('gates the %s report independently', kind => {
+    expect(sidebarItems(router, k=>k==='reports.'+kind).map(i=>i.to)).toEqual(['/reports/'+kind])
+  })
+
+  it.each([
+    ['visitors.view', '/people/visitors'],
+    ['milestones.view', '/people/milestones'],
+    ['volunteers.view', '/groups/volunteers'],
+    ['attendance.view', '/events/attendance'],
+    ['communications.view', '/communications/messages'],
+    ['templates.view', '/communications/templates'],
+    ['communications.history', '/communications/history'],
+    ['documents.view', '/resources/documents'],
+    ['assets.view', '/resources/assets'],
+    ['maintenance.view', '/resources/maintenance'],
+    ['sermons.view', '/resources/sermons'],
+  ])('isolates operational grant %s', (grant,path) => {
+    expect(sidebarItems(router, k=>k===grant).map(i=>i.to)).toEqual([path])
+  })
 
   it.each(['groups', 'families', 'events'])('preserves %s bookmarks', name => {
     const route = router.resolve('/' + name + '/directory')

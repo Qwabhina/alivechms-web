@@ -6,6 +6,38 @@ namespace AliveChMS\Core\Identity;
 /** Shared by the demo seeder, migration and access checks. */
 final class PermissionCatalog
 {
+    public const OPERATIONS = [
+        'milestones.view'=>'View member milestones',
+        'milestones.manage'=>'Record, correct and archive milestones',
+        'volunteers.view'=>'View volunteer qualifications',
+        'volunteers.manage'=>'Assign, edit and end volunteer qualifications',
+        'attendance.view'=>'View member attendance registers',
+        'attendance.record'=>'Record and correct attendance',
+        'visitors.convert'=>'Link visitors to registered members',
+        'communications.view'=>'Read messages and their audiences',
+        'communications.compose'=>'Create and edit drafts',
+        'communications.simulate'=>'Simulate delivery without contacting recipients',
+        'communications.send'=>'Queue live deliveries when enabled by the installation',
+        'communications.history'=>'View individual delivery history',
+        'templates.view'=>'Read message templates',
+        'templates.manage'=>'Create, edit and archive message templates',
+        'assets.view'=>'View inventory and assigned custodians',
+        'assets.manage'=>'Register, edit and retire assets',
+        'maintenance.view'=>'View service history and scheduled maintenance',
+        'maintenance.manage'=>'Record and correct asset service history',
+        'sermons.view'=>'Browse sermons and media links',
+        'sermons.manage'=>'Create, edit and archive sermons',
+        'documents.manage_all'=>'Manage documents across branches, including private files',
+        'visitors.manage'=>'Record visits and follow-ups',
+        'visitors.delete'=>'Archive visitor records',
+        'documents.delete'=>'Archive documents',
+    ];
+
+    public const ANALYTICS = [
+        'reports.membership'=>'View, print and export aggregate membership reports across branches',
+        'reports.attendance'=>'View, print and export aggregate event attendance reports across branches',
+    ];
+
     public const FINANCE = [
         'budgets.view'=>'Browse budgets, items and decisions',
         'budgets.create'=>'Create draft budgets',
@@ -42,7 +74,8 @@ final class PermissionCatalog
             'members','visitors','families','milestones'=>'People',
             'groups','volunteers'=>'Groups & Volunteers',
             'events','attendance'=>'Events & Attendance',
-            'documents','assets','sermons'=>'Resources',
+            'communications','templates'=>'Communications',
+            'documents','assets','maintenance','sermons'=>'Resources',
             'reports'=>'Dashboard & Reports',
             default=>null,
         };
@@ -50,7 +83,7 @@ final class PermissionCatalog
 
     public static function description(string $key): string
     {
-        return self::FINANCE[$key] ?? self::SETTINGS[$key] ?? match ($key) {
+        return self::OPERATIONS[$key] ?? self::ANALYTICS[$key] ?? self::FINANCE[$key] ?? self::SETTINGS[$key] ?? match ($key) {
             'reports.super_admin'=>'Access the Super Admin dashboard',
             'view_roles'=>'View individual role details',
             'users.manage'=>'Manage system access and credentials',

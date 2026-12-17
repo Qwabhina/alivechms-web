@@ -123,6 +123,73 @@ const router = createRouter({
           },
         },
 
+        {
+          path: 'people/visitors', name: 'ops-visitors',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'visitors' },
+          meta: { permission: 'visitors.view', title: 'Visitors & Follow-up' },
+        },
+        {
+          path: 'people/milestones', name: 'ops-milestones',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'milestones' },
+          meta: { permission: 'milestones.view', title: 'Milestones' },
+        },
+        {
+          path: 'groups/volunteers', name: 'ops-volunteers',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'volunteers' },
+          meta: { permission: 'volunteers.view', title: 'Volunteers' },
+        },
+        {
+          path: 'events/attendance', name: 'ops-attendance',
+          component: () => import('@/views/operations/AttendanceView.vue'),
+          props: { module: 'attendance' },
+          meta: { permission: 'attendance.view', title: 'Attendance' },
+        },
+        {
+          path: 'communications/messages', name: 'ops-messages',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'messages' },
+          meta: { permission: 'communications.view', title: 'Messages' },
+        },
+        {
+          path: 'communications/templates', name: 'ops-templates',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'templates' },
+          meta: { permission: 'templates.view', title: 'Templates' },
+        },
+        {
+          path: 'communications/history', name: 'ops-history',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'history' },
+          meta: { permission: 'communications.history', title: 'Delivery History' },
+        },
+        {
+          path: 'resources/documents', name: 'ops-documents',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'documents' },
+          meta: { permission: 'documents.view', title: 'Documents' },
+        },
+        {
+          path: 'resources/assets', name: 'ops-assets',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'assets' },
+          meta: { permission: 'assets.view', title: 'Assets' },
+        },
+        {
+          path: 'resources/maintenance', name: 'ops-maintenance',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'maintenance' },
+          meta: { permission: 'maintenance.view', title: 'Maintenance' },
+        },
+        {
+          path: 'resources/sermons', name: 'ops-sermons',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          props: { module: 'sermons' },
+          meta: { permission: 'sermons.view', title: 'Sermons' },
+        },
+
         /* Users */
         {
           path: 'users',
@@ -348,6 +415,18 @@ const router = createRouter({
           path: 'finance/pledges', name: 'pledges',
           component: () => import('@/views/finance/PledgesView.vue'),
           meta: { permission: 'pledges.view', title: 'Pledges & Payments' },
+        },
+        {
+          path: 'reports/membership', name: 'membership-report',
+          component: () => import('@/views/reports/AnalyticsView.vue'),
+          props: { kind: 'membership' },
+          meta: { permission: 'reports.membership', title: 'Membership Report' },
+        },
+        {
+          path: 'reports/attendance', name: 'attendance-report',
+          component: () => import('@/views/reports/AnalyticsView.vue'),
+          props: { kind: 'attendance' },
+          meta: { permission: 'reports.attendance', title: 'Attendance Report' },
         },
         {
           path: 'reports/finance', name: 'finance-reports',

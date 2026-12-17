@@ -7,6 +7,7 @@
  *   - Finance overview mini-stats (income, expenses, net balance)
  */
 
+import AnalyticsLinks from '@/views/reports/AnalyticsLinks.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useRouter } from 'vue-router'
 import { dashboardService } from '@/services/dashboard.service'
@@ -183,6 +184,8 @@ onMounted(async () => {
         </template>
       </ChStatCard>
     </div>
+
+    <AnalyticsLinks />
 
     <!-- ── Bottom grid: Recent Members + Finance Overview ─────────────── -->
     <div class="bottom-grid">

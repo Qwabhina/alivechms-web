@@ -198,7 +198,7 @@ final class SettingsManagement extends Administration
         return match ($key) {
             'membership_status'=>strtolower($value)==='active',
             'communication_channel'=>in_array(strtolower($value),['in-app','inapp','email','sms'],true),
-            'communication_status'=>in_array(strtolower($value),['draft','pending','sent','failed','delivered'],true),
+            'communication_status'=>in_array(strtolower($value),['draft','pending','sent','failed','delivered','simulated'],true),
             default=>false,
         };
     }

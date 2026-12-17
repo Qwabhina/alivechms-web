@@ -41,7 +41,7 @@ class MilestoneRoutes extends BaseRoute
          // CREATE MILESTONE
          $method === 'POST' && $path === 'milestone/create' => (function () {
             self::authenticate();
-            self::authorize('members.edit');
+            self::authorize('milestones.manage');
             $payload = self::getPayload();
             $result = MemberMilestone::create($payload);
             ResponseHelper::created($result, 'Milestone recorded');
@@ -50,7 +50,7 @@ class MilestoneRoutes extends BaseRoute
          // UPDATE MILESTONE
          $method === 'PUT' && $pathParts[0] === 'milestone' && ($pathParts[1] ?? '') === 'update' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('members.edit');
+            self::authorize('milestones.manage');
             $milestoneId = self::getIdFromPath($pathParts, 2, 'Milestone ID');
             $payload = self::getPayload();
             $result = MemberMilestone::update($milestoneId, $payload);
@@ -60,7 +60,7 @@ class MilestoneRoutes extends BaseRoute
          // DELETE MILESTONE
          $method === 'DELETE' && $pathParts[0] === 'milestone' && ($pathParts[1] ?? '') === 'delete' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('members.edit');
+            self::authorize('milestones.manage');
             $milestoneId = self::getIdFromPath($pathParts, 2, 'Milestone ID');
             $result = MemberMilestone::delete($milestoneId);
             ResponseHelper::success($result, 'Milestone deleted');

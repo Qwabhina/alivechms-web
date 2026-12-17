@@ -44,6 +44,7 @@ $add = function(string $table, string $columns, ...$values) use ($db,&$statement
     $statements[$sql] ??= $db->prepare($sql);
     $statements[$sql]->execute($values);
 };
+require $root.'/migrations/operational_storage.php';
 $db->beginTransaction();
 try {
     foreach ([
@@ -109,7 +110,7 @@ try {
         preg_match_all("~(?:authorize\(\s*|permission:\s*)['\"]([\w.-]+)['\"]~",file_get_contents($file),$matches);
         foreach ($matches[1] as $p) $perms[$p]=true;
     }
-    $perms += \AliveChMS\Core\Identity\PermissionCatalog::SETTINGS + \AliveChMS\Core\Identity\PermissionCatalog::FINANCE;
+    $perms += \AliveChMS\Core\Identity\PermissionCatalog::SETTINGS + \AliveChMS\Core\Identity\PermissionCatalog::FINANCE + \AliveChMS\Core\Identity\PermissionCatalog::ANALYTICS + \AliveChMS\Core\Identity\PermissionCatalog::OPERATIONS;
     ksort($perms);
     $categories=[];
     foreach (array_keys($perms) as $i=>$p) {
@@ -121,6 +122,7 @@ try {
         $add('permission','PermissionID,PermissionName,CategoryID,PermissionDescription',$i+1,$p,$categories[$category],\AliveChMS\Core\Identity\PermissionCatalog::description($p));
         $add('role_permission','RoleID,PermissionID',1,$i+1);
     }
+    $add('communication_status','StatusID,StatusName',5,'Simulated');
     foreach (['Utilities','Outreach','Maintenance','Transport'] as $i=>$name)
         $add('budget_item_category','SubcategoryID,CategoryType,SubcategoryName',$i+1,'Expense',$name);
     foreach ([1,2] as $b) {

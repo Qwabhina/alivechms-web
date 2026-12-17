@@ -1,5 +1,32 @@
 # OneChurch Super Admin navigation
 
+## Phase 6 delivery and verification · 17 December 2026
+
+- People adds Visitors & Follow-up and Milestones. Record visits, schedule follow-up and link or convert a visitor to a member.
+- Groups & Volunteers adds Volunteers for qualifications. Event assignments stay with the event. Events & Attendance adds a dated attendance register.
+- Communications adds Messages, Templates and Delivery History. Simulation is the default. Live queuing requires OPERATIONS_LIVE_DELIVERY=true, communications.send and the existing delivery worker for dispatch. Keep live delivery disabled on demo installations.
+- Resources adds Documents, Assets, Maintenance and Sermons. Documents support private, branch and church visibility within permission checks. Uploads accept PDF, PNG, JPEG and TXT up to 5 MB. Sermons use media links.
+
+Run `C:/xampp/php/php.exe migrations/operations_permissions.php` to synchronize storage and grants. The demo Administrator has 86 permissions, up from 65. The other three roles retained three grants each.
+
+Run `C:/xampp/php/php.exe scripts/check-operations.php` for transactional workflow checks. The seeded run passed 59 operations checks and the full authenticated regression script passed 90 checks using the current expense baseline described below. No delivery rows remained.
+
+## Phase 5 delivery and verification · 17 December 2026
+
+Reports now includes Membership Report (/reports/membership), Attendance Report (/reports/attendance) and Financial Reports. The dashboard links to each authorized summary. The two new summaries cover all branches and the current calendar month to date plus the previous eleven months. They can differ from the branch-specific dashboard cards.
+
+- Both reports support inclusive date ranges, branch, current membership status, gender and age at the end date. Print and Excel use the applied selection. Exports contain aggregates and counting rules.
+- Membership counts non-deleted members registered by the end date. The start date splits new registrations from the earlier cohort. Growth divides new registrations by earlier registrations. The earlier cohort percentage uses current active status. Historical retention cannot be reconstructed from the existing status field. Earlier branch assignments are also unavailable.
+- Attendance counts the latest mark per event and member. Present and Late contribute one visit. Repeat attendees visited at least two events. Explicit Absent marks count separately. Branch is the event branch. Unmarked events, future events, deleted events and deleted members are excluded. Overall unique counts deduplicate across branches.
+
+### Permissions and checks
+
+After earlier migrations run `C:/xampp/php/php.exe migrations/analytics_permissions.php` and refresh sign-ins. Dashboard & Reports contains reports.membership and reports.attendance alongside the two existing permissions. Each new grant permits cross-branch aggregate viewing, printing and Excel export for one report. The migration grants these to active system roles with reports.super_admin on initial creation. The demo catalog now contains 65 permissions.
+
+Run the existing PHP checks plus `C:/xampp/php/php.exe scripts/check-analytics.php`, `./scripts/check-phase1-api.ps1`, frontend type checking and Vitest. On the working demo, two December 16 approvals changed spending from GHS 3,210 to GHS 3,844. Set `$env:CHECK_CURRENT_EXPENSES='1'` for that PowerShell session to reconcile expense checks against independent SQL. Leave it unset for the original fresh seed expectations. The analytics suite rolls back temporary status and deletion changes.
+
+The December 17 verification found 48 members, 45 active, four events with attendance, 40 visits and 20 repeat attendees. Selecting a range beginning in 2024 shows the original registration months. Browser verification covered the dashboard, both reports and a combined branch and gender filter. Automated tests generated and reopened both workbook types.
+
 ## Phase 4 delivery and verification · 16 December 2026
 
 Finance now contains Contributions, Expenses, Expense Approvals (/finance/approvals), Budgets (/finance/budgets) and Pledges & Payments (/finance/pledges). Financial Reports (/reports/finance) is the first Reports destination. A section with one visible child appears as a single link.
@@ -134,7 +161,7 @@ Paths below are proposals. Add a link only with a working screen, matching API, 
 | 3 | People → Milestones /people/milestones | Use MilestoneRoutes for member history. Keep membership type assignment on the member record. |
 | 3 | Groups → Volunteers /groups/volunteers | Rename section to Groups & volunteers when adding the roster. Separate member qualifications from individual event assignments. |
 | 3 | Events → Attendance /events/attendance | Rename section to Events & attendance. Provide an event picker and reuse check-in. Verify single and bulk attendance before offering aggregate history. |
-| 3 | Reports → Membership /reports/membership and Attendance /reports/attendance | Define date, status, repeat attendance and branch rules. Reconcile totals with the directories and event records. Dedicated report APIs still needed. |
+| 3 | Reports → Membership /reports/membership and Attendance /reports/attendance | Define date, status, repeat attendance and branch rules. Reconcile totals with the directories and event records. Delivered in Phase 5. |
 | 4 | Communications → Messages, Templates, Delivery history | Communication classes, service and tables exist. Add dispatcher, endpoints and screens. Use simulated delivery for tests. |
 | 4 | Resources → Documents | DocumentRoutes and document.service exist. Register dispatch and verify category, upload, download and visibility workflows. |
 | 4 | Resources → Assets, Maintenance, Sermons | Schema supports these concepts. Build full workflows before adding links. |
