@@ -15,12 +15,13 @@ import axios, {
   type AxiosError,
   type InternalAxiosRequestConfig,
 } from 'axios'
+import type { RefreshResponse } from '@/types/auth'
 
 /* ── singleton refs (set by auth store at boot) ─────────────────────── */
 
 let _getAccessToken: (() => string | null) | null = null
 let _getCsrfToken: (() => string | null) | null = null
-let _onRefreshSuccess: ((accessToken: string, csrfToken: string) => void) | null = null
+let _onRefreshSuccess: ((session: RefreshResponse) => void) | null = null
 let _onAuthFailure: (() => void) | null = null
 
 /**
@@ -30,7 +31,7 @@ let _onAuthFailure: (() => void) | null = null
 export function configureAuth(opts: {
   getAccessToken: () => string | null
   getCsrfToken: () => string | null
-  onRefreshSuccess: (accessToken: string, csrfToken: string) => void
+  onRefreshSuccess: (session: RefreshResponse) => void
   onAuthFailure: () => void
 }) {
   _getAccessToken = opts.getAccessToken
@@ -54,6 +55,9 @@ const http: AxiosInstance = axios.create({
 /* ── Request interceptor ────────────────────────────────────────────── */
 
 http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const branch = sessionStorage.getItem('onechurch.branch')
+  if (branch && config.url !== 'auth/login') config.headers['X-Branch-ID'] = branch
+  else config.headers.delete('X-Branch-ID')
   // 1. Attach access token
   const token = _getAccessToken?.()
   if (token && config.headers) {
@@ -76,17 +80,7 @@ http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
 /* ── Response interceptor ───────────────────────────────────────────── */
 
-let isRefreshing = false
-let refreshSubscribers: Array<(token: string) => void> = []
-
-function subscribeToRefresh(cb: (token: string) => void) {
-  refreshSubscribers.push(cb)
-}
-
-function onRefreshed(token: string) {
-  refreshSubscribers.forEach((cb) => cb(token))
-  refreshSubscribers = []
-}
+let pendingRefresh: Promise<RefreshResponse> | null = null
 
 http.interceptors.response.use(
   // Success – just pass through
@@ -99,45 +93,31 @@ http.interceptors.response.use(
     // 401 — attempt silent refresh (but not if we're already refreshing or this *is* the refresh call)
     if (
       error.response?.status === 401 &&
-      !originalRequest._retry &&
+      originalRequest && !originalRequest._retry &&
       originalRequest.url !== 'auth/refresh' &&
       originalRequest.url !== 'auth/login'
     ) {
-      if (isRefreshing) {
-        // Queue this request until refresh completes
-        return new Promise((resolve) => {
-          subscribeToRefresh((newToken: string) => {
-            if (originalRequest.headers) {
-              originalRequest.headers.Authorization = `Bearer ${newToken}`
-            }
-            resolve(http(originalRequest))
-          })
-        })
-      }
-
       originalRequest._retry = true
-      isRefreshing = true
+      const requestBranch = originalRequest.headers.get('X-Branch-ID') ?? null
+      pendingRefresh ??= http.post('auth/refresh').then(({ data }) => {
+        const session: RefreshResponse = data.data ?? data
+        _onRefreshSuccess?.(session)
+        return session
+      }).catch((refreshError) => {
+        _onAuthFailure?.()
+        throw refreshError
+      }).finally(() => {
+        pendingRefresh = null
+      })
 
       try {
-        const { data } = await http.post('auth/refresh')
-        const newAccessToken = data.data?.access_token ?? data.access_token
-        const newCsrfToken = data.data?.csrf_token ?? data.csrf_token
-
-        _onRefreshSuccess?.(newAccessToken, newCsrfToken)
-        onRefreshed(newAccessToken)
-
-        // Retry original request with new token
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
-        }
-        return http(originalRequest)
+        await pendingRefresh
       } catch {
-        // Refresh failed – force logout
-        _onAuthFailure?.()
         return Promise.reject(error)
-      } finally {
-        isRefreshing = false
       }
+
+      // A refresh may have returned the user to their home branch after revocation.
+      if (requestBranch === sessionStorage.getItem('onechurch.branch')) return http(originalRequest)
     }
 
     return Promise.reject(error)

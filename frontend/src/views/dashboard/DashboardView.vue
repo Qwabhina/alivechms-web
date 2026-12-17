@@ -7,6 +7,7 @@
  *   - Finance overview mini-stats (income, expenses, net balance)
  */
 
+import { reportGrants } from '@/router/financialReports'
 import AnalyticsLinks from '@/views/reports/AnalyticsLinks.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useRouter } from 'vue-router'
@@ -248,7 +249,7 @@ onMounted(async () => {
       <ChCard shadow="sm">
         <template #header>
           <span class="card-title">Finance Overview</span>
-          <ChButton v-if="auth.hasPermission('finances.reports')" variant="ghost" size="sm" @click="router.push('/reports/finance')">
+          <ChButton v-if="reportGrants.some(key => auth.hasPermission(key))" variant="ghost" size="sm" @click="router.push('/reports/finance')">
               Financial reports
             </ChButton>
             <ChButton v-else-if="auth.hasPermission('finances.view')" variant="ghost" size="sm" @click="router.push('/finance/contributions')">

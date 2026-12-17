@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth.store'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { eventService } from '@/services/event.service'
@@ -31,6 +32,7 @@ type EventStatus = 'upcoming' | 'past' | 'all'
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
+const access = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 
@@ -349,7 +351,7 @@ onMounted(() => {
   <div class="directory-view">
     <ChPageHeader title="Events Directory" subtitle="Manage church events, services, and gatherings.">
       <template #actions>
-        <ChButton variant="primary" @click="navigateToCreate">
+        <ChButton v-if="access.hasPermission('events.create')" variant="primary" @click="navigateToCreate">
           <template #icon><Plus :size="18" /></template>
           Create Event
         </ChButton>
@@ -471,7 +473,7 @@ onMounted(() => {
             <template #icon><Download :size="14" /></template>
             Export
           </ChButton>
-          <ChButton variant="danger" size="sm" @click="deleteSelected">
+          <ChButton v-if="access.hasPermission('events.delete')" variant="danger" size="sm" @click="deleteSelected">
             <template #icon><Trash2 :size="14" /></template>
             Delete
           </ChButton>
@@ -497,7 +499,7 @@ onMounted(() => {
             title="No events found"
             :description="hasActiveFilters ? 'Try adjusting your filters.' : 'Get started by creating your first event.'"
           >
-            <ChButton v-if="!hasActiveFilters" variant="primary" @click="navigateToCreate">
+            <ChButton v-if="access.hasPermission('events.create') && !hasActiveFilters" variant="primary" @click="navigateToCreate">
               Create Event
             </ChButton>
             <ChButton v-else variant="ghost" @click="clearFilters">
@@ -559,9 +561,9 @@ onMounted(() => {
                   </button>
                 </template>
                 <ChDropdownItem label="View Event" @click="navigateToEvent(event.EventID)" />
-                <ChDropdownItem label="Edit" @click="router.push(`/events/${event.EventID}/edit`)" />
+                <ChDropdownItem v-if="access.hasPermission('events.edit')" label="Edit" @click="router.push(`/events/${event.EventID}/edit`)" />
                 <ChDropdownDivider />
-                <ChDropdownItem label="Delete" variant="danger" @click="$event.stopPropagation(); selectedEvents.add(event.EventID); deleteSelected()" />
+                <ChDropdownItem v-if="access.hasPermission('events.delete')" label="Delete" variant="danger" @click="$event.stopPropagation(); selectedEvents.add(event.EventID); deleteSelected()" />
               </ChDropdown>
             </div>
           </div>
@@ -639,7 +641,7 @@ onMounted(() => {
               <ChButton size="sm" variant="ghost" @click.stop="navigateToEvent((row as unknown as ChurchEvent).EventID)">
                 View
               </ChButton>
-              <ChButton size="sm" variant="ghost" @click.stop="router.push(`/events/${(row as unknown as ChurchEvent).EventID}/edit`)">
+              <ChButton v-if="access.hasPermission('events.edit')" size="sm" variant="ghost" @click.stop="router.push(`/events/${(row as unknown as ChurchEvent).EventID}/edit`)">
                 Edit
               </ChButton>
             </div>

@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { ChCard, ChButton } from '@/design-system'
 import { useLedger, read, money, failure } from './ledger'
+import { useAuthStore } from '@/stores/auth.store'
+import { financialReports } from '@/router/financialReports'
 import YearField from './YearField.vue'
 interface Entry {
   name: string
@@ -19,7 +21,7 @@ type Group =
   | 'assets'
   | 'liabilities'
 type Report = { totals: Record<string, number> } & Partial<Record<Group, Entry[]>>
-const reports: { key: string; label: string; groups: Group[]; metrics: Record<string, string> }[] =
+const definitions: { key: string; label: string; groups: Group[]; metrics: Record<string, string> }[] =
   [
     {
       key: 'income-statement',
@@ -60,6 +62,8 @@ const reports: { key: string; label: string; groups: Group[]; metrics: Record<st
       },
     },
   ]
+const auth = useAuthStore()
+const reports = definitions.filter(item => auth.hasPermission(financialReports[item.key]!))
 const labels: Record<string, string> = {
   income: 'Giving by type',
   expenses: 'Spending by category',

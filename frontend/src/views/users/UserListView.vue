@@ -150,7 +150,7 @@ async function loadRoles() {
 onMounted(() => {
   loadUsers()
   loadStats()
-  if (auth.hasPermission('roles.manage')) loadRoles()
+  if (auth.hasPermission('roles.view')) loadRoles()
 })
 
 // ─── Selection ──────────────────────────────────────────────────────────────
@@ -440,10 +440,10 @@ function navigateToRoles() {
     <!-- Header -->
     <ChPageHeader title="System Users" subtitle="Manage account access and role assignments.">
       <template #actions>
-        <ChButton v-if="auth.hasPermission('roles.manage')" variant="secondary" left-icon="shield" @click="navigateToRoles">
+        <ChButton v-if="auth.hasPermission('roles.view')" variant="secondary" left-icon="shield" @click="navigateToRoles">
           Manage Roles
         </ChButton>
-        <ChButton variant="primary" left-icon="plus" @click="startGrant">
+        <ChButton variant="primary" left-icon="plus" v-if="auth.hasPermission('users.create')" @click="startGrant">
           Grant Access
         </ChButton>
       </template>
@@ -517,13 +517,13 @@ function navigateToRoles() {
     <div v-if="hasSelectedUsers" class="bulk-actions-bar">
       <span class="bulk-count">{{ selectedUsers.size }} selected</span>
       <div class="bulk-buttons">
-        <ChButton variant="primary" size="sm" left-icon="check" @click="openBulkActionModal('activate')">
+        <ChButton variant="primary" size="sm" left-icon="check" v-if="auth.hasPermission('users.activate')" @click="openBulkActionModal('activate')">
           Activate
         </ChButton>
-        <ChButton variant="secondary" size="sm" left-icon="x" @click="openBulkActionModal('deactivate')">
+        <ChButton variant="secondary" size="sm" left-icon="x" v-if="auth.hasPermission('users.deactivate')" @click="openBulkActionModal('deactivate')">
           Deactivate
         </ChButton>
-        <ChButton variant="danger" size="sm" left-icon="user-x" @click="openBulkActionModal('revoke')">
+        <ChButton variant="danger" size="sm" left-icon="user-x" v-if="auth.hasPermission('users.revoke')" @click="openBulkActionModal('revoke')">
           Revoke Access
         </ChButton>
       </div>
@@ -611,10 +611,10 @@ function navigateToRoles() {
           <div class="action-buttons">
             <ChButton size="sm" variant="ghost" @click="openActivityModal(row)">Activity</ChButton>
             <template v-if="row.MbrID !== auth.user?.MbrID">
-              <ChButton size="sm" variant="ghost" @click="toggleUserActive(row)">{{ row.IsActive ? 'Deactivate' : 'Activate' }}</ChButton>
-              <ChButton v-if="auth.hasPermission('roles.manage')" size="sm" variant="ghost" @click="openRolesModal(row)">Roles</ChButton>
-              <ChButton size="sm" variant="ghost" @click="openPasswordModal(row)">Reset password</ChButton>
-              <ChButton size="sm" variant="danger" @click="openRevokeModal(row)">Revoke</ChButton>
+              <ChButton size="sm" variant="ghost" v-if="auth.hasPermission(row.IsActive ? 'users.deactivate':'users.activate')" @click="toggleUserActive(row)">{{ row.IsActive ? 'Deactivate' : 'Activate' }}</ChButton>
+              <ChButton v-if="auth.hasPermission('roles.assign')" size="sm" variant="ghost" @click="openRolesModal(row)">Roles</ChButton>
+              <ChButton size="sm" variant="ghost" v-if="auth.hasPermission('users.reset')" @click="openPasswordModal(row)">Reset password</ChButton>
+              <ChButton size="sm" variant="danger" v-if="auth.hasPermission('users.revoke')" @click="openRevokeModal(row)">Revoke</ChButton>
             </template>
           </div>
         </template>
@@ -627,7 +627,7 @@ function navigateToRoles() {
         title="No users found"
         description="No members have been granted system access yet."
       >
-        <ChButton variant="primary" left-icon="plus" @click="startGrant">
+        <ChButton variant="primary" left-icon="plus" v-if="auth.hasPermission('users.create')" @click="startGrant">
           Grant Access
         </ChButton>
       </ChEmptyState>

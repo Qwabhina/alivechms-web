@@ -30,6 +30,8 @@ export interface AuthUser {
   MbrProfilePicture: string | null
   MembershipStatus: string
   BranchID: number
+  active_branch?: number | null
+  branch_options?: Record<string, string>
   permissions: string[]
   /** Role names resolved from member_role / RBAC */
   Role?: string[]

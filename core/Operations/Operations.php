@@ -12,23 +12,23 @@ final class Operations extends Administration
     public const MODULES=[
         'visitors'=>['visitor','VisitorID','visitors.view',[
             'create'=>'visitors.create','edit'=>'visitors.edit','archive'=>'visitors.delete',
-            'visit'=>'visitors.manage','follow'=>'visitors.manage','convert'=>'visitors.convert']],
+            'visit'=>'visitors.visit','follow'=>'visitors.follow','convert'=>'visitors.convert']],
         'milestones'=>['member_milestone','MilestoneID','milestones.view',[
-            'create'=>'milestones.manage','edit'=>'milestones.manage','archive'=>'milestones.manage']],
+            'create'=>'milestones.create','edit'=>'milestones.edit','archive'=>'milestones.archive']],
         'volunteers'=>['member_volunteer_role','MemberVolunteerRoleID','volunteers.view',[
-            'create'=>'volunteers.manage','edit'=>'volunteers.manage','end'=>'volunteers.manage']],
-        'assets'=>['asset','AssetID','assets.view',['create'=>'assets.manage','edit'=>'assets.manage']],
-        'maintenance'=>['asset_maintenance','MaintenanceID','maintenance.view',['create'=>'maintenance.manage','edit'=>'maintenance.manage']],
-        'sermons'=>['sermon','SermonID','sermons.view',['create'=>'sermons.manage','edit'=>'sermons.manage','archive'=>'sermons.manage']],
+            'create'=>'volunteers.create','edit'=>'volunteers.edit','end'=>'volunteers.end']],
+        'assets'=>['asset','AssetID','assets.view',['create'=>'assets.create','edit'=>'assets.edit']],
+        'maintenance'=>['asset_maintenance','MaintenanceID','maintenance.view',['create'=>'maintenance.create','edit'=>'maintenance.edit']],
+        'sermons'=>['sermon','SermonID','sermons.view',['create'=>'sermons.create','edit'=>'sermons.edit','archive'=>'sermons.archive']],
         'documents'=>['document','DocumentID','documents.view',[
             'create'=>'documents.upload','edit'=>'documents.edit','archive'=>'documents.delete','download'=>'documents.download']],
         'templates'=>['communication_template','TemplateID','templates.view',[
-            'create'=>'templates.manage','edit'=>'templates.manage','archive'=>'templates.manage']],
+            'create'=>'templates.create','edit'=>'templates.edit','archive'=>'templates.archive']],
         'messages'=>['communication','CommID','communications.view',[
-            'create'=>'communications.compose','edit'=>'communications.compose','simulate'=>'communications.simulate','send'=>'communications.send']],
+            'create'=>'communications.create','edit'=>'communications.edit','simulate'=>'communications.simulate','send'=>'communications.send']],
         'history'=>['communication_delivery','DeliveryID','communications.history',[]],
         'attendance'=>['church_event','EventID','attendance.view',['record'=>'attendance.record']],
-        'assignments'=>['event_volunteer','AssignmentID','events.view',['create'=>'events.edit','edit'=>'events.edit']],
+        'assignments'=>['event_volunteer','AssignmentID','events.view',['create'=>'events.assign','edit'=>'events.assign']],
     ];
 
     // Required fields end in !. Named lists are validated again on every write.
@@ -84,7 +84,7 @@ final class Operations extends Administration
 
     private function home(): int
     {
-        return (int)$this->one('SELECT BranchID FROM churchmember WHERE MbrID=? AND Deleted=0',[$this->member])['BranchID'];
+        return \AliveChMS\Core\Identity\BranchAccess::branch() ?? (int)$this->one('SELECT BranchID FROM churchmember WHERE MbrID=? AND Deleted=0',[$this->member])['BranchID'];
     }
 
     public function catalog(string $module,bool $includeMembers=true): array
@@ -450,6 +450,8 @@ final class Operations extends Administration
                     }
                     break;
             }
+            if (!$id && in_array($module,['messages','templates','sermons'],true))
+                $values['OwnerBranchID']=$this->home();
             if ($id) {
                 $set=implode(',',array_map(fn($col)=>"$col=?",array_keys($values)));
                 $this->rows("UPDATE $table SET $set WHERE $key=?",[...array_values($values),$id]);

@@ -24,7 +24,7 @@ final class OperationsRoutes extends BaseRoute
         $id=(int)$id;
         [,,$view,$commands]=Operations::MODULES[$module];
         self::authorize($view);
-        $admin=$module==='documents' && RBAC::hasPermission($member,'documents.manage_all');
+        $admin=$module==='documents' && RBAC::hasPermission($member,'documents.override');
         $service=new Operations(Database::getInstance()->getConnection(),Auth::getCurrentUserId(),$member);
         try {
             if ($method==='GET' && $action==='') {
@@ -72,6 +72,15 @@ final class OperationsRoutes extends BaseRoute
                 $data=$_POST;
             } else {
                 $data=self::getPayload();
+            }
+            if ($module==='assignments') {
+                if (($data['Status'] ?? '')==='Completed') self::authorize('events.complete');
+                if (($data['Status'] ?? '')==='Cancelled') self::authorize('events.remove');
+            }
+            if ($module==='assets' && isset($data['AssetStatusID'])) {
+                $status=Database::getInstance()->getConnection()->prepare('SELECT StatusName FROM asset_status WHERE StatusID=?');
+                $status->execute([$data['AssetStatusID']]);
+                if ($status->fetchColumn()==='Retired') self::authorize('assets.retire');
             }
             if ($action==='convert') self::authorize(empty($data['ConvertedToMemberID'])?'members.create':'members.view');
             $saved=$service->atomic(fn()=>$service->change($module,$action,$id,$data,$admin,$upload));

@@ -9,6 +9,7 @@ import { useToast } from '@/design-system'
 import type { EventDetail, EventRegistration, EventResource, EventStatus } from '@/types'
 
 const route = useRoute()
+const access = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 const eventId = Number(route.params.id)
@@ -203,8 +204,8 @@ onMounted(loadEvent)
                 @update:model-value="handleStatusChange"
                 style="width: 150px"
               />
-              <ChButton variant="secondary" left-icon="edit" @click="navigateToEdit">Edit</ChButton>
-              <ChButton variant="danger" left-icon="trash" @click="confirmDelete">Delete</ChButton>
+              <ChButton v-if="access.hasPermission('events.edit')" variant="secondary" left-icon="edit" @click="navigateToEdit">Edit</ChButton>
+              <ChButton v-if="access.hasPermission('events.delete')" variant="danger" left-icon="trash" @click="confirmDelete">Delete</ChButton>
             </div>
           </div>
         </template>

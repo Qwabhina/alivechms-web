@@ -13,7 +13,7 @@ final class UserRoutes extends BaseRoute
     {
         global $method, $path, $pathParts;
         self::authenticate();
-        self::authorize('users.manage');
+        self::authorize('users.view');
         self::disableCache();
         self::rateLimit(maxAttempts: 100, windowSeconds: 60);
         $users = new UserAdministration(Database::getInstance()->getConnection(),Auth::getCurrentUserId(),Auth::getCurrentMemberId());
@@ -33,7 +33,13 @@ final class UserRoutes extends BaseRoute
         }
         if ($method !== 'POST') ResponseHelper::notFound();
         $input = self::getPayload([],false);
-        if ($action === 'assign-roles' || !empty($input['role_ids'])) self::authorize('roles.manage');
+        if ($action === 'assign-roles' || !empty($input['role_ids'])) self::authorize('roles.assign');
+        self::authorize(match ($action) {
+            'grant-access'=>'users.create', 'assign-roles'=>'roles.assign',
+            'toggle-active','bulk-toggle-active'=>($input['is_active'] ?? false) ? 'users.activate':'users.deactivate',
+            'reset-password'=>'users.reset', 'revoke-access','bulk-revoke-access'=>'users.revoke',
+            default=>ResponseHelper::notFound()
+        });
         $members = match ($action) {
             'bulk-toggle-active','bulk-revoke-access' => $input['mbr_ids'] ?? [],
             'grant-access' => [$input['mbr_id'] ?? null],

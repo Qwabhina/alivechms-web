@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth.store'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { memberService } from '@/services/member.service'
@@ -59,6 +60,7 @@ function getInitials(firstName: string, familyName: string): string {
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
+const access = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 
@@ -275,7 +277,7 @@ onMounted(() => {
   <div class="directory-view">
     <ChPageHeader title="Members Directory" subtitle="Browse, search, and manage your church membership.">
       <template #actions>
-        <ChButton variant="primary" @click="router.push('/members/create')">
+        <ChButton v-if="access.hasPermission('members.create')" variant="primary" @click="router.push('/members/create')">
           <template #icon><UserPlus :size="18" /></template>
           Add Member
         </ChButton>
@@ -393,7 +395,7 @@ onMounted(() => {
           <ChButton variant="ghost" size="sm" @click="exportSelected">
             Export
           </ChButton>
-          <ChButton variant="danger" size="sm" @click="deleteSelected">
+          <ChButton v-if="access.hasPermission('members.delete')" variant="danger" size="sm" @click="deleteSelected">
             <template #icon><Trash2 :size="14" /></template>
             Delete
           </ChButton>
@@ -414,7 +416,7 @@ onMounted(() => {
             title="No members found"
             :description="hasActiveFilters ? 'Try adjusting your filters.' : 'Get started by adding your first member.'"
           >
-            <ChButton v-if="!hasActiveFilters" variant="primary" @click="router.push('/members/create')">
+            <ChButton v-if="access.hasPermission('members.create') && !hasActiveFilters" variant="primary" @click="router.push('/members/create')">
               Add Member
             </ChButton>
             <ChButton v-else variant="ghost" @click="clearFilters">
@@ -464,9 +466,9 @@ onMounted(() => {
                   </button>
                 </template>
                 <ChDropdownItem label="View Profile" @click="router.push(`/members/${member.MbrID}`)" />
-                <ChDropdownItem label="Edit" @click="router.push(`/members/${member.MbrID}/edit`)" />
+                <ChDropdownItem v-if="access.hasPermission('members.edit')" label="Edit" @click="router.push(`/members/${member.MbrID}/edit`)" />
                 <ChDropdownDivider />
-                <ChDropdownItem label="Delete" variant="danger" @click="toggleSelection(member.MbrID)" />
+                <ChDropdownItem v-if="access.hasPermission('members.delete')" label="Delete" variant="danger" @click="toggleSelection(member.MbrID)" />
               </ChDropdown>
             </div>
           </div>
@@ -526,7 +528,7 @@ onMounted(() => {
               <ChButton size="sm" variant="ghost" @click.stop="router.push(`/members/${(row as any).MbrID}`)">
                 View
               </ChButton>
-              <ChButton size="sm" variant="ghost" @click.stop="router.push(`/members/${(row as any).MbrID}/edit`)">
+              <ChButton v-if="access.hasPermission('members.edit')" size="sm" variant="ghost" @click.stop="router.push(`/members/${(row as any).MbrID}/edit`)">
                 Edit
               </ChButton>
             </div>
@@ -653,7 +655,7 @@ onMounted(() => {
               <ChButton variant="primary" block @click="router.push(`/members/${detailMember.MbrID}`)">
                 View Full Profile
               </ChButton>
-              <ChButton variant="outline" block @click="router.push(`/members/${detailMember.MbrID}/edit`)">
+              <ChButton v-if="access.hasPermission('members.edit')" variant="outline" block @click="router.push(`/members/${detailMember.MbrID}/edit`)">
                 Edit Member
               </ChButton>
             </div>

@@ -567,7 +567,7 @@ function editable(row: Row) {
           blank and select a gender and membership type.
         </p>
         <p v-if="module === 'documents'" class="note">
-          Branch visibility uses the uploader’s home branch. Every reader needs document access.
+          Branch visibility uses the current branch. Every reader needs document access.
         </p>
         <label v-if="module === 'documents' && mode === 'create'"
           >File · PDF, PNG, JPEG or TXT up to 5 MB<input

@@ -129,14 +129,14 @@ function _commit(target: HTMLElement = document.documentElement): void {
 // ─── Module-level dark mode setup ─────────────────────────────────────────────
 
 /**
- * Reads the saved theme preference or falls back to the OS preference.
+ * Uses light unless dark or system was explicitly selected.
  * Runs exactly once at module load time.
  */
 function _checkDarkMode(): void {
   const saved = localStorage.getItem('ch-theme')
   if (saved === 'dark') {
     _isDarkMode.value = true
-  } else if (saved === 'light') {
+  } else if (saved !== 'system') {
     _isDarkMode.value = false
   } else {
     _isDarkMode.value = window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -160,12 +160,11 @@ _checkDarkMode()
 _themeVars.value = _semanticsToVars(_isDarkMode.value ? defaultTheme.dark : defaultTheme.light)
 _commit()
 
-// Respond to OS-level preference changes, but only when the user hasn't
-// pinned an explicit preference via localStorage.
+// Follow OS changes only when system mode is explicitly selected.
 window
   .matchMedia('(prefers-color-scheme: dark)')
   .addEventListener('change', (e: MediaQueryListEvent) => {
-    if (!localStorage.getItem('ch-theme')) {
+    if (localStorage.getItem('ch-theme') === 'system') {
       _applyDarkMode(e.matches)
     }
   })

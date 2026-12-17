@@ -10,6 +10,7 @@
  */
 
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { reportGrants } from './financialReports'
 import { registerGuards } from './guards'
 import {
   LayoutDashboard,
@@ -62,7 +63,7 @@ const router = createRouter({
           name: 'dashboard',
           component: () => import('@/views/dashboard/DashboardView.vue'),
           meta: {
-            permission: 'reports.super_admin',
+            permission: 'reports.dashboard',
             title: 'Dashboard',
             icon: LayoutDashboard,
           },
@@ -95,7 +96,7 @@ const router = createRouter({
           component: () => import('@/views/members/MemberCreateView.vue'),
           meta: {
             sidebarParent: 'members-directory',
-            permission: 'members.view',
+            permission: 'members.create',
             title: 'Add Member',
             icon: Users,
           },
@@ -196,7 +197,7 @@ const router = createRouter({
           name: 'users',
           component: () => import('@/views/users/UserListView.vue'),
           meta: {
-            permission: 'users.manage',
+            permission: 'users.view',
             title: 'User Management',
             icon: UserCog,
           },
@@ -212,7 +213,7 @@ const router = createRouter({
           name: 'user-roles',
           component: () => import('@/views/users/UserRolesView.vue'),
           meta: {
-            permission: 'roles.manage',
+            permission: 'roles.view',
             title: 'Roles & Permissions',
             icon: Shield,
           },
@@ -225,7 +226,7 @@ const router = createRouter({
           name: 'families',
           component: () => import('@/views/families/FamilyDirectoryView.vue'),
           meta: {
-            permission: 'members.view',
+            permission: 'families.view',
             title: 'Families',
             icon: UserCircle,
           },
@@ -236,7 +237,7 @@ const router = createRouter({
           component: () => import('@/views/families/FamilyCreateView.vue'),
           meta: {
             sidebarParent: 'families',
-            permission: 'members.create',
+            permission: 'families.create',
             title: 'Add Family',
             icon: UserCircle,
           },
@@ -247,7 +248,7 @@ const router = createRouter({
           component: () => import('@/views/families/FamilyDetailView.vue'),
           meta: {
             sidebarParent: 'families',
-            permission: 'members.view',
+            permission: 'families.view',
             title: 'Family Profile',
             icon: UserCircle,
           },
@@ -258,7 +259,7 @@ const router = createRouter({
           component: () => import('@/views/families/FamilyEditView.vue'),
           meta: {
             sidebarParent: 'families',
-            permission: 'members.edit',
+            permission: 'families.edit',
             title: 'Edit Family',
             icon: UserCircle,
           },
@@ -282,7 +283,7 @@ const router = createRouter({
           component: () => import('@/views/groups/GroupCreateView.vue'),
           meta: {
             sidebarParent: 'groups',
-            permission: 'groups.manage',
+            permission: 'groups.create',
             title: 'Create Group',
             icon: Users,
           },
@@ -304,7 +305,7 @@ const router = createRouter({
           component: () => import('@/views/groups/GroupEditView.vue'),
           meta: {
             sidebarParent: 'groups',
-            permission: 'groups.manage',
+            permission: 'groups.edit',
             title: 'Edit Group',
             icon: Users,
           },
@@ -431,7 +432,7 @@ const router = createRouter({
         {
           path: 'reports/finance', name: 'finance-reports',
           component: () => import('@/views/finance/ReportsView.vue'),
-          meta: { permission: 'finances.reports', title: 'Financial Reports' },
+          meta: { anyPermission: reportGrants, title: 'Financial Reports' },
         },
         /* Finance — Expenses */
         {
@@ -532,6 +533,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     requiresAuth?: boolean
     permission?: string
+    anyPermission?: string[]
     sidebarParent?: string
     /** Human-readable page name shown in the topbar and browser tab. */
     title?: string

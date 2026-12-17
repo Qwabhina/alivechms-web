@@ -170,8 +170,8 @@ async function decide(action: string, item?: Item) {
         <div v-if="active && detail.BudgetStatus === 'Draft'" class="actions">
           <template v-if="can('budgets.edit')">
             <ChButton variant="outline" @click="edit('Edit budget')">Edit budget</ChButton>
-            <ChButton variant="outline" @click="edit('Add item')">Add item</ChButton>
           </template>
+          <ChButton v-if="can('budgets.add')" variant="outline" @click="edit('Add item')">Add item</ChButton>
           <ChButton
             v-if="can('budgets.submit')"
             :disabled="saving || !detail.items.length"
@@ -188,15 +188,15 @@ async function decide(action: string, item?: Item) {
             </p>
           </div>
           <strong>{{ money(item.Amount) }}</strong>
-          <template v-if="active && detail.BudgetStatus === 'Draft' && can('budgets.edit')">
+          <template v-if="active && detail.BudgetStatus === 'Draft'">
             <ChButton
               size="sm"
               variant="outline"
               :disabled="saving"
-              @click="edit('Edit item', item)"
+              v-if="can('budgets.edit')" @click="edit('Edit item', item)"
               >Edit</ChButton
             >
-            <ChButton size="sm" variant="ghost" :disabled="saving" @click="decide('Remove', item)"
+            <ChButton size="sm" variant="ghost" :disabled="saving" v-if="can('budgets.remove')" @click="decide('Remove', item)"
               >Remove</ChButton
             >
           </template>

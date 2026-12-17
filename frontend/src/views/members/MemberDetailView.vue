@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth.store'
 import { useRouter, useRoute } from 'vue-router'
 import { memberService } from '@/services/member.service'
 import { useToast } from '@/design-system'
@@ -39,6 +40,7 @@ function statusVariant(status: unknown): 'success' | 'default' | 'warning' | 'da
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
 const route = useRoute()
+const access = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 
@@ -106,11 +108,11 @@ onMounted(loadMember)
       </ChButton>
 
       <div v-if="member && !isLoading" class="view-nav__actions">
-        <ChButton variant="outline" size="sm" @click="router.push(`/members/${member.MbrID}/edit`)">
+        <ChButton v-if="access.hasPermission('members.edit')" variant="outline" size="sm" @click="router.push(`/members/${member.MbrID}/edit`)">
           <template #icon><Pencil :size="14" /></template>
           Edit
         </ChButton>
-        <ChButton variant="danger" size="sm" @click="showDeleteModal = true">
+        <ChButton v-if="access.hasPermission('members.delete')" variant="danger" size="sm" @click="showDeleteModal = true">
           <template #icon><Trash2 :size="14" /></template>
           Delete
         </ChButton>
@@ -310,7 +312,7 @@ onMounted(loadMember)
 
       <template #footer>
         <ChButton variant="ghost" @click="showDeleteModal = false">Cancel</ChButton>
-        <ChButton variant="danger" :loading="isDeleting" @click="confirmDelete">
+        <ChButton v-if="access.hasPermission('members.delete')" variant="danger" :loading="isDeleting" @click="confirmDelete">
           Delete Member
         </ChButton>
       </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth.store'
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { familyService } from '@/services/family.service'
@@ -8,6 +9,7 @@ import type { FamilyDetail, FamilyMember } from '@/types'
 import { ArrowLeft, Edit, Trash2, UserPlus, Crown, Home, User, Check, MoreVertical } from '@lucide/vue'
 
 const route = useRoute()
+const access = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 
@@ -169,11 +171,11 @@ onMounted(() => {
               <template #icon><ArrowLeft :size="18" /></template>
               Back
             </ChButton>
-            <ChButton variant="outline" @click="navigateToEdit">
+            <ChButton v-if="access.hasPermission('families.edit')" variant="outline" @click="navigateToEdit">
               <template #icon><Edit :size="18" /></template>
               Edit
             </ChButton>
-            <ChButton variant="danger" @click="confirmDelete">
+            <ChButton v-if="access.hasPermission('families.delete')" variant="danger" @click="confirmDelete">
               <template #icon><Trash2 :size="18" /></template>
               Delete
             </ChButton>
@@ -213,7 +215,7 @@ onMounted(() => {
                   <ChBadge variant="secondary" size="sm">{{ family.members?.length || 0 }}</ChBadge>
                 </h2>
               </div>
-              <ChButton variant="primary" size="sm" @click="openAddMemberModal">
+              <ChButton v-if="access.hasPermission('families.add')" variant="primary" size="sm" @click="openAddMemberModal">
                 <template #icon><UserPlus :size="16" /></template>
                 Add Member
               </ChButton>
@@ -255,12 +257,12 @@ onMounted(() => {
                     @click="navigateToMember(member.MemberID)"
                   />
                   <ChDropdownItem
-                    v-if="!member.IsFamilyHead"
+                    v-if="access.hasPermission('families.relationship') && !member.IsFamilyHead"
                     label="Set as Family Head"
                     @click="handleSetFamilyHead(member.MemberID)"
                   />
                   <ChDropdownDivider />
-                  <ChDropdownItem
+                  <ChDropdownItem v-if="access.hasPermission('families.remove')"
                     label="Remove from Family"
                     variant="danger"
                     @click="handleRemoveMember(member.MemberID)"
@@ -275,7 +277,7 @@ onMounted(() => {
                 title="No members yet"
                 description="This family doesn't have any members. Click 'Add Member' to get started."
               >
-                <ChButton variant="primary" size="sm" @click="openAddMemberModal">
+                <ChButton v-if="access.hasPermission('families.add')" variant="primary" size="sm" @click="openAddMemberModal">
                   <template #icon><UserPlus :size="16" /></template>
                   Add First Member
                 </ChButton>

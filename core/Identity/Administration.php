@@ -30,6 +30,14 @@ abstract class Administration
     protected function assertDelegable(array $permissionIds): void
     {
         if (!$permissionIds) return;
+        if (BranchAccess::branch()!==null) {
+            $held=array_flip(BranchAccess::permissions($this->member));
+            foreach ($this->rows('SELECT PermissionID,PermissionName FROM permission WHERE IsActive=1') as $p) {
+                if (in_array($p['PermissionID'],$permissionIds) && !isset($held[$p['PermissionName']]))
+                    throw new DomainException('You cannot manage permissions outside this branch.');
+            }
+            return;
+        }
         $held = array_column($this->rows('SELECT PermissionID FROM v_member_permissions WHERE MbrID=?',[$this->member]),'PermissionID');
         if (array_diff($permissionIds,$held)) {
             throw new DomainException('You cannot manage permissions outside your own access.');
@@ -44,8 +52,8 @@ abstract class Administration
 
     protected function log(string $action, string $type, int $id, array $details = []): void
     {
-        $this->rows('INSERT INTO audit_log (user_id,action,entity_type,entity_id,changes,ip_address) VALUES (?,?,?,?,?,?)',
-            [$this->actor,$action,$type,$id,$details ? json_encode($details, JSON_THROW_ON_ERROR) : null,$_SERVER['REMOTE_ADDR'] ?? null]);
+        $this->rows('INSERT INTO audit_log (user_id,action,entity_type,entity_id,changes,ip_address,BranchID) VALUES (?,?,?,?,?,?,?)',
+            [$this->actor,$action,$type,$id,$details ? json_encode($details, JSON_THROW_ON_ERROR) : null,$_SERVER['REMOTE_ADDR'] ?? null,BranchAccess::branch()]);
     }
 
     public function atomic(callable $change): mixed

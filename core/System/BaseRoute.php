@@ -27,6 +27,7 @@ namespace AliveChMS\Core\System;
 
 use Exception;
 use AliveChMS\Core\Identity\Auth;
+use AliveChMS\Core\Identity\BranchAccess;
 use AliveChMS\Core\Infrastructure\RateLimiter;
 use AliveChMS\Core\Infrastructure\Cache;
 
@@ -141,6 +142,16 @@ abstract class BaseRoute
       if (!$account) {
          if ($required) ResponseHelper::unauthorized('Account no longer active');
          return false;
+      }
+      if (($GLOBALS['pathParts'][0] ?? '') !== 'auth') {
+         try {
+            BranchAccess::activate(
+               Database::getInstance()->getConnection(), (int)$decoded['mbr_id'],
+               BranchAccess::requestedBranch()
+            );
+         } catch (\DomainException $e) {
+            ResponseHelper::forbidden('Branch access denied.');
+         }
       }
       self::$decodedToken = $decoded;
       self::$currentUserId = (int) (self::$decodedToken['user_id'] ?? 0);

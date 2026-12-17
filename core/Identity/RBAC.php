@@ -25,7 +25,7 @@ class RBAC
 
    public static function getUserPermissions(int $userId): array
    {
-      return (new RBACRepository())->getUserPermissions($userId);
+      return BranchAccess::permissions($userId);
    }
 
    public static function getUserRoles(int $userId): array

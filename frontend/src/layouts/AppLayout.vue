@@ -46,6 +46,13 @@ async function handleNavigate(to: string) {
   ui.closeMobileSidebar()
 }
 
+function switchBranch(event: Event) {
+  const id = (event.target as HTMLSelectElement).value
+  if (!auth.user?.branch_options?.[id]) return
+  sessionStorage.setItem('onechurch.branch', id)
+  window.location.reload()
+}
+
 /* ── Topbar user object ─────────────────────────────────────────────────── */
 import { normalizeProfileImage } from '@/utils/image'
 
@@ -78,7 +85,12 @@ const currentRoute = computed(() => activeSidebarPath(router, route))
       @mobile-close="ui.closeMobileSidebar()"
     >
       <template #footer>
-        <div class="ch-sidebar-footer-theme"></div>
+        <label v-if="auth.user?.active_branch && !ui.sidebarCollapsed" style="display:grid;gap:4px;padding:12px">
+          Branch
+          <select :value="auth.user.active_branch" @change="switchBranch" style="width:100%;padding:6px;color:var(--ch-color-text);background:var(--ch-color-surface)">
+            <option v-for="(name, id) in auth.user.branch_options" :key="id" :value="id">{{ name }}</option>
+          </select>
+        </label>
         <ChSidebarItem
           :item="{ label: 'Logout', to: '/logout', icon: LogOut }"
           :current-route="currentRoute"

@@ -27,11 +27,9 @@ class RBACRepository
 
     public function getUserPermissions(int $userId): array
     {
-        $stmt = $this->db->prepare("CALL sp_get_user_permissions(:user_id)");
-        $stmt->execute([':user_id' => $userId]);
-        $permissions = $stmt->fetchAll(PDO::FETCH_COLUMN);
-        $stmt->closeCursor();
-        return $permissions ?: [];
+        $permissions = BranchAccess::permissions($userId);
+        sort($permissions);
+        return $permissions;
     }
 
     public function getUserRoles(int $userId): array
@@ -41,6 +39,8 @@ class RBACRepository
             FROM member_role mr
             JOIN church_role cr ON mr.RoleID = cr.RoleID
             WHERE mr.MbrID = :uid AND mr.IsActive = 1 AND cr.IsActive = 1
+            AND (mr.StartDate IS NULL OR mr.StartDate<=CURDATE())
+            AND (mr.EndDate IS NULL OR mr.EndDate>=CURDATE())
             ORDER BY cr.DisplayOrder",
             [':uid' => $userId]
         );

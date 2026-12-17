@@ -59,28 +59,35 @@ class RoleRoutes extends BaseRoute
 
       self::authenticate();
       self::disableCache();
+      if ($method==='GET') self::authorize('roles.view');
       $db = Database::getInstance()->getConnection();
       $admin = new RoleAdministration($db,Auth::getCurrentUserId(),Auth::getCurrentMemberId());
-      if ($method === 'GET' && in_array($path,['role/catalog','permission/all','permission/matrix'],true)) {
-         self::authorize('roles.manage');
+      if ($method === 'GET' && in_array($path,['role/catalog','role/branches','permission/all','permission/matrix'],true)) {
+         self::authorize('roles.view');
          ResponseHelper::success(match ($path) {
             'role/catalog' => $admin->catalog(),
+            'role/branches' => $db->query('SELECT BranchID id,BranchName name FROM branch WHERE IsActive=1 ORDER BY BranchName')->fetchAll(PDO::FETCH_ASSOC),
             'permission/all' => $admin->permissions(),
             'permission/matrix' => $admin->matrix()
          });
       }
       if ($method !== 'GET') {
-         self::authorize('roles.manage');
+
          $operation = $method.' '.($pathParts[1] ?? '');
          if (($pathParts[0] ?? '') !== 'role' || !in_array($operation,[
             'POST create','PUT update','DELETE delete','POST permissions','POST assign'
          ],true)) ResponseHelper::notFound();
+         self::authorize(match ($operation) {
+            'POST create'=>'roles.create', 'PUT update'=>'roles.edit','DELETE delete'=>'roles.delete',
+            'POST permissions'=>'roles.grant', 'POST assign'=>'roles.assign'
+         });
          $id = $operation === 'POST create' ? 0 : self::getIdFromPath($pathParts,2);
          if ($operation !== 'POST create' && $id < 1) ResponseHelper::error('Positive ID required.');
          $data = $method === 'DELETE' ? [] : self::getPayload();
+         if (isset($data['permission_ids']) || isset($data['branch_ids'])) self::authorize('roles.grant');
          try {
             if ($operation === 'POST assign') {
-               self::authorize('users.manage');
+               self::authorize('users.view');
                $users = new UserAdministration($db,Auth::getCurrentUserId(),Auth::getCurrentMemberId());
                $result = $users->atomic(fn() => $users->change('assign-roles',[$id],['role_ids'=>[$data['role_id'] ?? null]]));
             } else {
@@ -97,7 +104,7 @@ class RoleRoutes extends BaseRoute
          // VIEW SINGLE ROLE (with full permission tree)
          $method === 'GET' && $pathParts[0] === 'role' && ($pathParts[1] ?? '') === 'view' && isset($pathParts[2]) => (function () use ($pathParts) {
             self::authenticate();
-            self::authorize('view_roles');
+            self::authorize('roles.view');
 
             $roleId = self::getIdFromPath($pathParts, 2, 'Role ID');
 

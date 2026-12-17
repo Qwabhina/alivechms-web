@@ -26,8 +26,8 @@ if (!$login.data.access_token) { throw 'Login failed' }
 $headers = @{Authorization="Bearer $($login.data.access_token)"}
 $failed = 0
 try {
-    $required = 'reports.membership','reports.attendance','reports.super_admin','users.manage','audit.view','members.view','members.edit','members.create','groups.view','groups.manage','events.view','finances.view','expenses.view','expenses.edit','expenses.approve','budgets.create','budgets.edit','budgets.view','budgets.submit','budgets.approve','pledges.view','pledges.record_payment','finances.reports','roles.manage','settings.view','branches.view','fiscal_years.view','reference_data.view'
-    $required += 'visitors.convert','visitors.manage','attendance.view','attendance.record','volunteers.manage','milestones.manage','communications.view','communications.compose','communications.send','communications.simulate','communications.history','templates.manage','assets.manage','maintenance.manage','documents.manage_all','sermons.manage'
+    $required = 'reports.membership','reports.attendance','reports.dashboard','users.view','users.create','users.activate','users.deactivate','users.reset','users.revoke','audit.view','members.view','members.edit','members.create','groups.view','groups.create','groups.edit','groups.delete','groups.add','groups.remove','events.view','finances.view','expenses.view','expenses.edit','expenses.approve','budgets.create','budgets.edit','budgets.view','budgets.submit','budgets.approve','pledges.view','pledges.pay','reports.income','reports.variance','reports.spending','reports.giving','reports.balance','roles.view','roles.create','roles.edit','roles.delete','roles.grant','roles.assign','settings.view','branches.view','fiscal_years.view','reference_data.view'
+    $required += 'visitors.follow','visitors.visit','visitors.convert','attendance.view','attendance.record','volunteers.create','volunteers.end','volunteers.edit','milestones.create','milestones.edit','milestones.archive','communications.view','communications.create','communications.edit','communications.send','communications.simulate','communications.history','templates.create','templates.edit','templates.archive','assets.create','assets.edit','assets.retire','maintenance.create','maintenance.edit','documents.override','sermons.create','sermons.edit','sermons.archive'
     foreach ($grant in $required) {
         if ($grant -notin $login.data.user.permissions) { throw "Seeded sidebar missing $grant" }
     }
@@ -36,7 +36,10 @@ try {
      'operations/visitors' = { $j.data.rows.Count -eq 12 -and 'follow' -in $j.data.actions }
      'operations/visitors/timeline/1' = { $j.data.Count -eq 2 }
      'operations/milestones' = { $j.data.rows.Count -eq 24 }
-     'operations/volunteers' = { $j.data.rows.Count -eq 8 }
+     'operations/volunteers' = {
+       $ushers = @($j.data.rows | Where-Object VolunteerRoleID -eq 1 | ForEach-Object { [int]$_.MbrID })
+       @((1,2,3,4,33,34,35,36) | Where-Object { $_ -notin $ushers }).Count -eq 0 -and 'end' -in $j.data.actions
+     }
      'operations/assignments?event=1' = { $j.data.rows.Count -eq 1 }
      'operations/attendance?event=1' = { $j.data.rows.Count -eq 48 -and @($j.data.rows | Where-Object Status -eq 'Present').Count -eq 10 }
      'operations/assets' = { $j.data.rows.Count -ge 2 }
@@ -65,9 +68,10 @@ try {
      'user/eligible-members?query=Lamptey' = { $j.data.Count -gt 0 }
      'user/roles/1' = { $j.data.roles[0].RoleName -eq 'Administrator' }
      'user/activity-log/1' = { $j.data.data.Count -ge 1 }
+     'role/branches' = { $j.data.Count -ge 2 -and 2 -in $j.data.id }
      'role/catalog' = { $j.data.Count -ge 4 }
      'permission/all' = { 'audit.view' -in $j.data.name -and @($j.data | Where-Object category -eq 'Settings').Count -eq 16 -and @($j.data | Where-Object category -eq 'Finance').Count -ge 19 }
-     'permission/matrix' = { ($j.data | Where-Object { $_.role.name -eq 'Administrator' }).permissions.'reports.super_admin' }
+     'permission/matrix' = { ($j.data | Where-Object { $_.role.name -eq 'Administrator' }).permissions.'reports.dashboard' }
      'audit/search?entity_type=Authentication&entity_id=1&limit=1' = { $j.pagination.total -ge 1 -and $j.data[0].action -eq 'LOGIN_SUCCESS' }
      'audit/user/1' = { $j.data.data.Count -gt 0 }
      'audit/entity/Authentication/1' = { $j.data.data.Count -gt 0 }
@@ -180,19 +184,23 @@ try {
         $catalog = Invoke-RestMethod @opts ($base+'permission/all') -Headers $headers -WebSession $web
         $permission = $catalog.data | Where-Object { $_.name -eq 'members.view' }
         if (!$permission.id) { throw 'Missing member grant' }
-        $inputBody = @{name=$name;permission_ids=@($permission.id)} | ConvertTo-Json -Compress
+        $inputBody = @{name=$name;branch_ids=@(2);permission_ids=@($permission.id)} | ConvertTo-Json -Compress
         $created = Invoke-RestMethod @opts ($base+'role/create') -Headers $headers -WebSession $web -Method Post -ContentType application/json -Body $inputBody
         $id = [int]$created.data.role_id
         if ($id -le 0) { throw 'Temporary role creation failed' }
         try {
             $matrix = Invoke-RestMethod @opts ($base+'permission/matrix') -Headers $headers -WebSession $web
             $row = $matrix.data | Where-Object { $_.role.id -eq $id -and $_.role.name -eq $name }
+            if (2 -notin $row.role.branch_ids) { throw 'Missing extra branch' }
+            'PASS role branch assignment'
             if (!$row.permissions.'members.view') { throw 'Temporary grant missing' }
             'PASS new role and matrix'
-            $edit = @{expected_permission_ids=@($permission.id);permission_ids=@()} | ConvertTo-Json -Compress
+            $edit = @{expected_permission_ids=@($permission.id);branch_ids=@();permission_ids=@()} | ConvertTo-Json -Compress
             $null = Invoke-RestMethod @opts ($base+"role/update/$id") -Headers $headers -WebSession $web -Method Put -ContentType application/json -Body $edit
             $matrix = Invoke-RestMethod @opts ($base+'permission/matrix') -Headers $headers -WebSession $web
             $row = $matrix.data | Where-Object { $_.role.id -eq $id }
+            if ($row.role.branch_ids.Count -ne 0) { throw 'Branch removal failed' }
+            'PASS role branch removal'
             if (!$row -or $row.permissions.'members.view') { throw 'Permission removal failed' }
             'PASS edit and read back permissions'
         } finally {
@@ -208,7 +216,7 @@ try {
         'PASS temporary role cleanup and paginated audit history'
     }
     $refresh = Invoke-RestMethod @opts ($base+'auth/refresh') -WebSession $web -Method Post -ContentType application/json -Body '{}'
-    if (!$refresh.data.access_token -or 'reports.super_admin' -notin $refresh.data.user.permissions) {
+    if (!$refresh.data.access_token -or 'reports.dashboard' -notin $refresh.data.user.permissions) {
         throw 'Dashboard permission missing on refresh'
     }
     $headers.Authorization = "Bearer $($refresh.data.access_token)"

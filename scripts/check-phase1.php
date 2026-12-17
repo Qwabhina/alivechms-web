@@ -97,7 +97,7 @@ try {
     check('permissions',function()use($db){
         $grants = (new RBACRepository())->getUserPermissions(1);
         $catalog = $db->query('SELECT PermissionName FROM permission WHERE IsActive=1 ORDER BY PermissionName')->fetchAll(PDO::FETCH_COLUMN);
-        $required = ['reports.view','reports.super_admin','roles.manage','users.manage','audit.view','branches.view','fiscal_years.view','reference_data.view'];
+        $required = ['reports.dashboard','roles.view','users.view','audit.view','branches.view','fiscal_years.view','reference_data.view'];
         return count($catalog) >= 57 && $grants === $catalog && !array_diff($required,$grants);
     });
     if ($copy !== '') {

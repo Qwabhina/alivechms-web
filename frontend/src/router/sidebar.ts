@@ -71,7 +71,7 @@ export function sidebarItems(router: Router, allowed: (permission: string) => bo
     const children: NavItem[] = []
     for (const link of links) {
       const { path, meta } = router.resolve({ name: link.name })
-      if (meta.permission && allowed(meta.permission) && (!meta.alsoRequires || allowed(String(meta.alsoRequires)))) {
+      if ((meta.anyPermission?.some(allowed) || (meta.permission && allowed(meta.permission))) && (!meta.alsoRequires || allowed(String(meta.alsoRequires)))) {
         children.push({ label: link.label, icon: link.icon, to: path })
       }
     }

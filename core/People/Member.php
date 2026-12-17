@@ -191,7 +191,7 @@ class Member
                 'MbrEducationLevelID'  => !empty($data['education_level_id']) ? (int)$data['education_level_id'] : null,
                 'MbrMembershipStatusID' => !empty($data['membership_status_id']) ? (int)$data['membership_status_id'] : 1, // Default to Active
                 'MbrProfilePicture'    => $data['profile_picture'] ?? null,
-                'BranchID'             => (int)($data['branch_id'] ?? 1),
+                'BranchID'             => (int)($data['branch_id'] ?? \AliveChMS\Core\Identity\BranchAccess::branch() ?? 1),
                 'FamilyID'             => !empty($data['family_id']) ? (int)$data['family_id'] : null,
                 'Deleted'              => 0
             ];
@@ -245,14 +245,15 @@ class Member
                 ]);
             }
 
-            // Assign default "Member" role (RoleID 6)
-            $orm->insert('member_role', [
-                'MbrID'        => $mbrId,
-                'RoleID'       => $data['member_role'] ?? 6,
-                'IsActive'     => 1,
-                'AssignedBy'   => Auth::getCurrentUserId(),
-                'AssignedAt'   => date('Y-m-d H:i:s')
-            ]);
+            // Registration alone must never grant an arbitrary role by numeric ID.
+            if (!empty($data['member_role'])) {
+                Auth::checkPermission('roles.assign');
+                $orm->insert('member_role', [
+                    'MbrID'=>$mbrId, 'RoleID'=>(int)$data['member_role'],
+                    'IsActive'=>1, 'AssignedBy'=>Auth::getCurrentUserId(),
+                    'AssignedAt'=>date('Y-m-d H:i:s')
+                ]);
+            }
 
             $repo->commit();
 
@@ -324,7 +325,7 @@ class Member
             'MbrMaritalStatusID'   => !empty($data['marital_status_id']) ? (int)$data['marital_status_id'] : null,
             'MbrEducationLevelID'  => !empty($data['education_level_id']) ? (int)$data['education_level_id'] : null,
             'MbrMembershipStatusID' => !empty($data['membership_status_id']) ? (int) $data['membership_status_id'] : null,
-            'BranchID'             => !empty($data['branch_id']) ? (int)$data['branch_id'] : null,
+            'BranchID'             => !empty($data['branch_id']) ? (int)$data['branch_id'] : \AliveChMS\Core\Identity\BranchAccess::branch(),
             'FamilyID'             => !empty($data['family_id']) ? (int)$data['family_id'] : null,
         ];
 
@@ -393,6 +394,7 @@ class Member
 
             // Handle role update
             if (!empty($data['member_role'])) {
+                Auth::checkPermission('roles.assign');
                 // Deactivate old roles
                 $orm->update('member_role', ['IsActive' => 0], ['MbrID' => $mbrId]);
 
@@ -408,6 +410,8 @@ class Member
 
             // Handle Authentication Update
             if (!empty($data['username']) || !empty($data['password']) || isset($data['enable_login'])) {
+                if (\AliveChMS\Core\Identity\BranchAccess::branch()) throw new Exception('Use System Users to change credentials.');
+                Auth::checkPermission('users.reset');
                 $authData = [];
                 if (!empty($data['username'])) {
                     // Check username uniqueness

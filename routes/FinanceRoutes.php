@@ -18,15 +18,23 @@ class FinanceRoutes extends BaseRoute
       // Get route variables from global scope
       global $method, $path, $pathParts;
       self::disableCache();
+      $reports=[
+          'income-statement'=>'reports.income',
+          'budget-vs-actual'=>'reports.variance',
+          'expense-summary'=>'reports.spending',
+          'contribution-summary'=>'reports.giving',
+          'balance-sheet'=>'reports.balance',
+      ];
       if ($method==='GET' && ($pathParts[1] ?? '')==='options') {
          self::authenticate();
-         self::authorize('finances.reports');
+         if (!array_intersect($reports,\AliveChMS\Core\Identity\RBAC::getUserPermissions(\AliveChMS\Core\Identity\Auth::getCurrentMemberId())))
+            ResponseHelper::forbidden('Financial report permission required.');
          ResponseHelper::success(FinanceOptions::get('finance'));
       }
 
       self::rateLimit(maxAttempts: 60, windowSeconds: 60);
       self::authenticate();
-      self::authorize('finances.reports');
+      self::authorize($reports[$pathParts[1] ?? ''] ?? ResponseHelper::notFound());
 
       // Extract common parameters
       $fiscalYearId = $pathParts[2] ?? null;

@@ -36,10 +36,10 @@ class MemberRoutes extends BaseRoute
         self::rateLimit(maxAttempts: 50, windowSeconds: 60);
 
         match (true) {
-            // PUBLIC: CREATE/REGISTER
+            // CREATE MEMBER
             $method === 'POST' && $path === 'member/create' => (function () {
-                // No auth required for registration, but rate limit to prevent spam
-                self::authenticate(false);
+                self::authenticate();
+                self::authorize('members.create');
 
                 // Strict rate limit: 5 registrations per 5 minutes per IP
                 self::rateLimit(maxAttempts: 5, windowSeconds: 300);
@@ -112,6 +112,7 @@ class MemberRoutes extends BaseRoute
                 }
 
                 try {
+                    if (!empty($payload['username']) || !empty($payload['password'])) self::authorize('users.create');
                     $result = Member::register($payload);
                     ResponseHelper::created($result, 'Member registered');
                 } catch (Exception $e) {
@@ -409,12 +410,14 @@ class MemberRoutes extends BaseRoute
             // QUICK TOGGLE AUTH STATUS (NEW)
             $method === 'POST' && $pathParts[0] === 'member' && ($pathParts[1] ?? '') === 'toggle-auth' && isset($pathParts[2]) => (function () use ($pathParts) {
                     self::authenticate();
-                    self::authorize('members.edit');
+                    self::authorize('users.view');
+                    if (\AliveChMS\Core\Identity\BranchAccess::branch()) ResponseHelper::forbidden('Use System Users to change access.');
 
                     $memberId = (int) $pathParts[2];
                     $payload = self::getPayload(['is_active' => 'required|boolean']);
 
                     try {
+                        self::authorize($payload['is_active']?'users.activate':'users.deactivate');
                         $result = Member::toggleAuth($memberId, (bool) $payload['is_active']);
                         ResponseHelper::success($result, 'Access status updated');
                     } catch (Exception $e) {
